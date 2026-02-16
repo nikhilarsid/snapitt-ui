@@ -1,5 +1,6 @@
-import React, { useState } from "react";
+import React, { useState, useRef } from "react";
 import { profileApi } from "../../api/profile";
+import { uploadApi } from "../../api/upload";
 import { useAuth } from "../../context/AuthContext";
 import Modal from "../Common/Modal";
 import Avatar from "../Common/Avatar";
@@ -17,6 +18,33 @@ const styles = {
   },
   avatarInput: {
     flex: 1,
+    display: "flex",
+    flexDirection: "column",
+    gap: 8,
+  },
+  uploadBtn: {
+    padding: "8px 16px",
+    background: "#0095f6",
+    color: "#fff",
+    border: "none",
+    borderRadius: 8,
+    fontSize: 13,
+    fontWeight: 600,
+    cursor: "pointer",
+    alignSelf: "flex-start",
+  },
+  uploadBtnDisabled: {
+    opacity: 0.5,
+    cursor: "default",
+  },
+  urlToggle: {
+    background: "none",
+    border: "none",
+    color: "#8e8e8e",
+    fontSize: 12,
+    cursor: "pointer",
+    padding: 0,
+    alignSelf: "flex-start",
   },
   label: {
     fontSize: 13,
@@ -85,6 +113,32 @@ export default function EditProfile({ profile, onClose, onUpdate }) {
   });
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [showUrlInput, setShowUrlInput] = useState(false);
+  const fileInputRef = useRef(null);
+
+  const handleAvatarUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      setError("Please select an image file");
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      setError("File must be less than 10MB");
+      return;
+    }
+    setError("");
+    setUploading(true);
+    try {
+      const { url } = await uploadApi.uploadFile(file);
+      setForm((prev) => ({ ...prev, avatarUrl: url }));
+    } catch (err) {
+      setError(err.message || "Failed to upload image");
+    } finally {
+      setUploading(false);
+    }
+  };
 
   const handleSubmit = async () => {
     const payload = {};
@@ -127,13 +181,42 @@ export default function EditProfile({ profile, onClose, onUpdate }) {
         <div style={styles.avatarSection}>
           <Avatar src={form.avatarUrl} alt={profile.username} size={56} />
           <div style={styles.avatarInput}>
-            <label style={styles.label}>Profile photo URL</label>
             <input
-              style={styles.input}
-              placeholder="https://example.com/avatar.jpg"
-              value={form.avatarUrl}
-              onChange={(e) => setForm({ ...form, avatarUrl: e.target.value })}
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              style={{ display: "none" }}
+              onChange={handleAvatarUpload}
             />
+            <button
+              type="button"
+              style={{
+                ...styles.uploadBtn,
+                ...(uploading ? styles.uploadBtnDisabled : {}),
+              }}
+              onClick={() => fileInputRef.current?.click()}
+              disabled={uploading}
+            >
+              {uploading ? "Uploading..." : "Change photo"}
+            </button>
+            {!showUrlInput ? (
+              <button
+                type="button"
+                style={styles.urlToggle}
+                onClick={() => setShowUrlInput(true)}
+              >
+                Or paste image URL
+              </button>
+            ) : (
+              <input
+                style={styles.input}
+                placeholder="https://example.com/avatar.jpg"
+                value={form.avatarUrl}
+                onChange={(e) =>
+                  setForm({ ...form, avatarUrl: e.target.value })
+                }
+              />
+            )}
           </div>
         </div>
 

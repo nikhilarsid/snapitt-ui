@@ -157,14 +157,19 @@ function CommentItem({ comment, postId, onReply, onDelete, depth = 0 }) {
 
   const avatarSize = depth === 0 ? 32 : depth === 1 ? 28 : 24;
   const canReply = depth < MAX_REPLY_DEPTH;
-  const canShowReplies = (localReplyCount > 0 || replies.length > 0) && depth < MAX_REPLY_DEPTH;
+  const canShowReplies =
+    (localReplyCount > 0 || replies.length > 0) && depth < MAX_REPLY_DEPTH;
   const indentLeft = depth === 0 ? 0 : depth === 1 ? 44 : 32;
 
   return (
     <div>
       <div style={styles.comment}>
         <Link to={`/profile/${comment.authorUsername}`}>
-          <Avatar alt={comment.authorUsername} size={avatarSize} />
+          <Avatar
+            src={comment.authorAvatarUrl}
+            alt={comment.authorUsername}
+            size={avatarSize}
+          />
         </Link>
         <div style={styles.commentBody}>
           <div style={{ ...styles.commentText, fontSize: depth > 0 ? 13 : 14 }}>
@@ -182,7 +187,7 @@ function CommentItem({ comment, postId, onReply, onDelete, depth = 0 }) {
               <button style={styles.replyBtn} onClick={toggleReplies}>
                 {showReplies
                   ? "Hide replies"
-                  : `View ${localReplyCount} ${localReplyCount === 1 ? "reply" : "replies"}`}
+                  : `View ${localReplyCount - 1} ${localReplyCount === 2 ? "reply" : "replies"}`}
               </button>
             )}
             {canReply && (

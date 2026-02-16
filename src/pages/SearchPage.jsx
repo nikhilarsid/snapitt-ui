@@ -11,7 +11,7 @@ const styles = {
   page: {
     maxWidth: 600,
     margin: "0 auto",
-    padding: "20px 16px",
+    padding: "8px 16px 20px",
   },
   title: {
     fontSize: 22,

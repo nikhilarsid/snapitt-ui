@@ -1,6 +1,7 @@
 import React from "react";
 import { Outlet } from "react-router-dom";
 import Sidebar from "./Sidebar";
+import MobileHeader from "./MobileHeader";
 import MobileNav from "./MobileNav";
 
 const styles = {
@@ -17,8 +18,8 @@ const styles = {
   },
   mainMobile: {
     flex: 1,
-    paddingTop: 56,
-    paddingBottom: 64,
+    paddingTop: 48,
+    paddingBottom: 56,
     minHeight: "100vh",
   },
 };
@@ -37,6 +38,7 @@ export default function Layout() {
   return (
     <div style={styles.container}>
       {!isMobile && <Sidebar />}
+      {isMobile && <MobileHeader />}
       <main style={isMobile ? styles.mainMobile : styles.main}>
         <Outlet />
       </main>

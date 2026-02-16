@@ -9,23 +9,16 @@ import EditProfile from "./EditProfile";
 
 const styles = {
   container: {
-    padding: "24px 16px",
+    padding: "12px 16px 0",
     maxWidth: 935,
     margin: "0 auto",
   },
+  /* ── Desktop ── */
   header: {
     display: "flex",
     gap: 40,
     alignItems: "flex-start",
     marginBottom: 32,
-  },
-  headerMobile: {
-    display: "flex",
-    flexDirection: "column",
-    gap: 16,
-    alignItems: "center",
-    marginBottom: 24,
-    textAlign: "center",
   },
   avatarSection: {
     flexShrink: 0,
@@ -65,6 +58,9 @@ const styles = {
   bio: {
     fontSize: 14,
     lineHeight: 1.6,
+    maxWidth: 420,
+    whiteSpace: "pre-wrap",
+    wordBreak: "break-word",
   },
   name: {
     fontWeight: 600,
@@ -81,6 +77,71 @@ const styles = {
     background: "#efefef",
     color: "#262626",
   },
+  /* ── Mobile ── */
+  mobileTopRow: {
+    display: "flex",
+    alignItems: "center",
+    gap: 20,
+    marginBottom: 12,
+  },
+  mobileAvatarSection: {
+    flexShrink: 0,
+  },
+  mobileRight: {
+    flex: 1,
+    minWidth: 0,
+  },
+  mobileUsernameRow: {
+    display: "flex",
+    alignItems: "center",
+    gap: 10,
+    marginBottom: 12,
+    flexWrap: "wrap",
+  },
+  mobileUsername: {
+    fontSize: 20,
+    fontWeight: 400,
+    color: "#262626",
+  },
+  mobileStatsRow: {
+    display: "flex",
+    justifyContent: "space-around",
+    textAlign: "center",
+  },
+  mobileStat: {
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "center",
+    fontSize: 14,
+    cursor: "pointer",
+    background: "none",
+    border: "none",
+    padding: 0,
+    color: "#262626",
+  },
+  mobileStatNum: {
+    fontWeight: 600,
+    fontSize: 17,
+  },
+  mobileBioSection: {
+    fontSize: 14,
+    lineHeight: 1.6,
+    whiteSpace: "pre-wrap",
+    wordBreak: "break-word",
+    marginBottom: 14,
+  },
+  mobileEditBtn: {
+    width: "100%",
+    padding: "7px 0",
+    borderRadius: 8,
+    fontSize: 14,
+    fontWeight: 600,
+    cursor: "pointer",
+    border: "1px solid #dbdbdb",
+    background: "#efefef",
+    color: "#262626",
+    marginBottom: 4,
+  },
 };
 
 export default function ProfileHeader({
@@ -93,6 +154,7 @@ export default function ProfileHeader({
   const [showFollowers, setShowFollowers] = useState(false);
   const [showFollowing, setShowFollowing] = useState(false);
   const [showEdit, setShowEdit] = useState(false);
+  const [bioExpanded, setBioExpanded] = useState(false);
   const [width, setWidth] = useState(window.innerWidth);
 
   React.useEffect(() => {
@@ -115,74 +177,170 @@ export default function ProfileHeader({
     setFollowingCount(profile.followingCount || 0);
   }, [profile]);
 
+  const bioContent = profile.bio ? (
+    <div>
+      {!bioExpanded && profile.bio.length > 150 ? (
+        <>
+          {profile.bio.slice(0, 150).trimEnd()}…{" "}
+          <button
+            onClick={() => setBioExpanded(true)}
+            style={{
+              background: "none",
+              border: "none",
+              padding: 0,
+              color: "#8e8e8e",
+              cursor: "pointer",
+              fontSize: 14,
+            }}
+          >
+            more
+          </button>
+        </>
+      ) : (
+        <span>{profile.bio}</span>
+      )}
+    </div>
+  ) : null;
+
+  const avatarEl = (
+    <Avatar
+      src={profile.avatarUrl}
+      alt={profile.username}
+      size={isMobile ? 77 : 150}
+      hasStory={profile.hasStory}
+      storySeen={profile.storySeenByViewer}
+      isOwnStory={isOwnProfile}
+      onClick={() => {
+        if (profile.hasStory) {
+          navigate(`/stories/${profile.username}`);
+        }
+      }}
+    />
+  );
+
   return (
     <>
       <div style={styles.container}>
-        <div style={isMobile ? styles.headerMobile : styles.header}>
-          <div style={styles.avatarSection}>
-            <Avatar
-              src={profile.avatarUrl}
-              alt={profile.username}
-              size={isMobile ? 80 : 150}
-              hasStory={profile.hasStory}
-              storySeen={profile.storySeenByViewer}
-              isOwnStory={isOwnProfile}
-              onClick={() => {
-                if (profile.hasStory) {
-                  navigate(`/stories/${profile.username}`);
-                }
-              }}
-            />
-          </div>
+        {isMobile ? (
+          /* ─── Mobile Layout (Instagram-style) ─── */
+          <div style={{ marginBottom: 16 }}>
+            {/* Row 1: Avatar + Username/button + Stats */}
+            <div style={styles.mobileTopRow}>
+              <div style={styles.mobileAvatarSection}>{avatarEl}</div>
+              <div style={styles.mobileRight}>
+                <div style={styles.mobileUsernameRow}>
+                  <h2 style={styles.mobileUsername}>{profile.username}</h2>
+                </div>
+                <div style={styles.mobileStatsRow}>
+                  <button style={styles.mobileStat}>
+                    <span style={styles.mobileStatNum}>
+                      {profile.postCount || 0}
+                    </span>
+                    posts
+                  </button>
+                  <button
+                    style={styles.mobileStat}
+                    onClick={() => setShowFollowers(true)}
+                  >
+                    <span style={styles.mobileStatNum}>{followersCount}</span>
+                    followers
+                  </button>
+                  <button
+                    style={styles.mobileStat}
+                    onClick={() => setShowFollowing(true)}
+                  >
+                    <span style={styles.mobileStatNum}>{followingCount}</span>
+                    following
+                  </button>
+                </div>
+              </div>
+            </div>
 
-          <div style={styles.infoSection}>
-            <div style={styles.topRow}>
-              <h2 style={styles.username}>{profile.username}</h2>
-              {isOwnProfile ? (
-                <button
-                  style={styles.editBtn}
-                  onClick={() => setShowEdit(true)}
-                >
-                  Edit profile
-                </button>
-              ) : (
+            {/* Row 2: Name + Bio */}
+            <div style={styles.mobileBioSection}>
+              {profile.name && <div style={styles.name}>{profile.name}</div>}
+              {bioContent}
+            </div>
+
+            {/* Row 3: Full-width action button */}
+            {isOwnProfile ? (
+              <button
+                style={styles.mobileEditBtn}
+                onClick={() => setShowEdit(true)}
+              >
+                Edit profile
+              </button>
+            ) : (
+              <div style={{ width: "100%" }}>
                 <FollowButton
                   username={profile.username}
                   isFollowing={profile.isFollowing}
+                  initialStatus={profile.followStatus}
+                  fullWidth
                   onFollowChange={(following) => {
                     setFollowersCount((c) =>
                       following ? c + 1 : Math.max(0, c - 1),
                     );
                   }}
                 />
-              )}
-            </div>
+              </div>
+            )}
+          </div>
+        ) : (
+          /* ─── Desktop Layout ─── */
+          <div style={styles.header}>
+            <div style={styles.avatarSection}>{avatarEl}</div>
 
-            <div style={styles.statsRow}>
-              <button style={styles.stat}>
-                <span style={styles.statNum}>{profile.postCount || 0}</span>{" "}
-                posts
-              </button>
-              <button
-                style={styles.stat}
-                onClick={() => setShowFollowers(true)}
-              >
-                <span style={styles.statNum}>{followersCount}</span> followers
-              </button>
-              <button
-                style={styles.stat}
-                onClick={() => setShowFollowing(true)}
-              >
-                <span style={styles.statNum}>{followingCount}</span> following
-              </button>
-            </div>
+            <div style={styles.infoSection}>
+              <div style={styles.topRow}>
+                <h2 style={styles.username}>{profile.username}</h2>
+                {isOwnProfile ? (
+                  <button
+                    style={styles.editBtn}
+                    onClick={() => setShowEdit(true)}
+                  >
+                    Edit profile
+                  </button>
+                ) : (
+                  <FollowButton
+                    username={profile.username}
+                    isFollowing={profile.isFollowing}
+                    initialStatus={profile.followStatus}
+                    onFollowChange={(following) => {
+                      setFollowersCount((c) =>
+                        following ? c + 1 : Math.max(0, c - 1),
+                      );
+                    }}
+                  />
+                )}
+              </div>
 
-            <div style={styles.bio}>
-              {profile.name && <div style={styles.name}>{profile.name}</div>}
-              {profile.bio && <div>{profile.bio}</div>}
+              <div style={styles.statsRow}>
+                <button style={styles.stat}>
+                  <span style={styles.statNum}>{profile.postCount || 0}</span>{" "}
+                  posts
+                </button>
+                <button
+                  style={styles.stat}
+                  onClick={() => setShowFollowers(true)}
+                >
+                  <span style={styles.statNum}>{followersCount}</span> followers
+                </button>
+                <button
+                  style={styles.stat}
+                  onClick={() => setShowFollowing(true)}
+                >
+                  <span style={styles.statNum}>{followingCount}</span> following
+                </button>
+              </div>
+
+              <div style={styles.bio}>
+                {profile.name && <div style={styles.name}>{profile.name}</div>}
+                {bioContent}
+              </div>
             </div>
           </div>
-        </div>
+        )}
       </div>
 
       <FollowersList

@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { notificationsApi } from "../../api/notifications";
 import useInfiniteScroll from "../../hooks/useInfiniteScroll";
 import Avatar from "../Common/Avatar";
+import FollowButton from "../Follow/FollowButton";
 import Loader from "../Common/Loader";
 import ErrorMessage from "../Common/ErrorMessage";
 
@@ -149,10 +150,16 @@ export default function NotificationList() {
                 {timeAgo(notif.createdAt || notif.timestamp)}
               </div>
             </div>
-            {(notif.entityId || notif.referenceId) &&
-              notif.type !== "FOLLOW" &&
-              notif.type !== "FOLLOW_REQUEST" &&
-              notif.type !== "FOLLOW_ACCEPTED" && (
+            {notif.type === "FOLLOW" || notif.type === "FOLLOW_ACCEPTED" ? (
+              <FollowButton
+                username={notif.actorUsername || notif.senderUsername}
+                isFollowing={notif.viewerFollowingActor || false}
+                size="small"
+                followLabel="Follow back"
+              />
+            ) : (
+              (notif.entityId || notif.referenceId) &&
+              notif.type !== "FOLLOW_REQUEST" && (
                 <Link to={`/post/${notif.entityId || notif.referenceId}`}>
                   {notif.postThumbnailUrl || notif.mediaUrl ? (
                     <img
@@ -167,7 +174,8 @@ export default function NotificationList() {
                     <div style={styles.thumbnailPlaceholder}>View</div>
                   )}
                 </Link>
-              )}
+              )
+            )}
           </div>
         ))
       )}

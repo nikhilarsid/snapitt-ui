@@ -1,55 +1,61 @@
 import React, { useState, useEffect } from "react";
 import { followApi } from "../../api/follow";
 
-const styles = {
-  follow: {
-    padding: "7px 20px",
-    borderRadius: 8,
-    fontSize: 14,
-    fontWeight: 600,
-    cursor: "pointer",
-    border: "none",
-    background: "#0095f6",
-    color: "#fff",
-    transition: "background 0.2s",
-    whiteSpace: "nowrap",
-  },
-  following: {
-    padding: "7px 20px",
-    borderRadius: 8,
-    fontSize: 14,
-    fontWeight: 600,
-    cursor: "pointer",
-    border: "1px solid #dbdbdb",
-    background: "#fff",
-    color: "#262626",
-    transition: "all 0.2s",
-    whiteSpace: "nowrap",
-  },
-  requested: {
-    padding: "7px 20px",
-    borderRadius: 8,
-    fontSize: 14,
-    fontWeight: 600,
-    cursor: "pointer",
-    border: "1px solid #dbdbdb",
-    background: "#fafafa",
-    color: "#8e8e8e",
-    whiteSpace: "nowrap",
-  },
+const sizeMap = {
+  default: { padding: "7px 20px", borderRadius: 8, fontSize: 14 },
+  small: { padding: "5px 14px", borderRadius: 8, fontSize: 13 },
+};
+
+const baseFollow = {
+  fontWeight: 600,
+  cursor: "pointer",
+  border: "none",
+  background: "#0095f6",
+  color: "#fff",
+  transition: "background 0.2s",
+  whiteSpace: "nowrap",
+};
+
+const baseFollowing = {
+  fontWeight: 600,
+  cursor: "pointer",
+  border: "1px solid #dbdbdb",
+  background: "#fff",
+  color: "#262626",
+  transition: "all 0.2s",
+  whiteSpace: "nowrap",
+};
+
+const baseRequested = {
+  fontWeight: 600,
+  cursor: "pointer",
+  border: "1px solid #dbdbdb",
+  background: "#fafafa",
+  color: "#8e8e8e",
+  whiteSpace: "nowrap",
 };
 
 export default function FollowButton({
   username,
   isFollowing: initialFollowing,
+  initialStatus,
   onFollowChange,
+  fullWidth,
+  size = "default",
+  followLabel = "Follow",
 }) {
-  const [status, setStatus] = useState(initialFollowing ? "following" : "none");
+  const deriveStatus = () => {
+    if (initialStatus === "pending" || initialStatus === "requested") return "requested";
+    if (initialStatus === "approved" || initialFollowing) return "following";
+    return "none";
+  };
+  const [status, setStatus] = useState(deriveStatus);
   const [loading, setLoading] = useState(false);
+  const sz = sizeMap[size] || sizeMap.default;
 
   useEffect(() => {
-    setStatus(initialFollowing ? "following" : "none");
-  }, [initialFollowing]);
+    setStatus(deriveStatus());
+  }, [initialFollowing, initialStatus]);
 
   const handleClick = async () => {
     if (loading) return;
@@ -85,20 +91,24 @@ export default function FollowButton({
 
   const btnStyle =
     status === "following"
-      ? styles.following
+      ? { ...baseFollowing, ...sz }
       : status === "requested"
-        ? styles.requested
-        : styles.follow;
+        ? { ...baseRequested, ...sz }
+        : { ...baseFollow, ...sz };
   const label =
     status === "following"
       ? "Following"
       : status === "requested"
         ? "Requested"
-        : "Follow";
+        : followLabel;
 
   return (
     <button
-      style={{ ...btnStyle, opacity: loading ? 0.6 : 1 }}
+      style={{
+        ...btnStyle,
+        opacity: loading ? 0.6 : 1,
+        ...(fullWidth ? { width: "100%" } : {}),
+      }}
       onClick={handleClick}
       disabled={loading}
       onMouseEnter={(e) => {

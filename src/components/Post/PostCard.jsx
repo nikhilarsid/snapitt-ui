@@ -96,7 +96,6 @@ const styles = {
   time: {
     color: "#8e8e8e",
     fontSize: 11,
-    textTransform: "uppercase",
     letterSpacing: 0.2,
   },
   menuItem: {
@@ -128,12 +127,27 @@ const styles = {
 function timeAgo(dateStr) {
   const now = new Date();
   const date = new Date(dateStr);
-  const diff = Math.floor((now - date) / 1000);
-  if (diff < 60) return `${diff}s`;
-  if (diff < 3600) return `${Math.floor(diff / 60)}m`;
-  if (diff < 86400) return `${Math.floor(diff / 3600)}h`;
-  if (diff < 604800) return `${Math.floor(diff / 86400)}d`;
-  return `${Math.floor(diff / 604800)}w`;
+  const diffSec = Math.floor((now - date) / 1000);
+  if (diffSec < 5) return "Just now";
+  if (diffSec < 60) return `${diffSec} seconds ago`;
+  const diffMin = Math.floor(diffSec / 60);
+  if (diffMin === 1) return "1 minute ago";
+  if (diffMin < 60) return `${diffMin} minutes ago`;
+  const diffHr = Math.floor(diffMin / 60);
+  if (diffHr === 1) return "1 hour ago";
+  if (diffHr < 24) return `${diffHr} hours ago`;
+  const diffDay = Math.floor(diffHr / 24);
+  if (diffDay === 1) return "1 day ago";
+  if (diffDay < 7) return `${diffDay} days ago`;
+  const diffWeek = Math.floor(diffDay / 7);
+  if (diffWeek === 1) return "1 week ago";
+  if (diffWeek < 5) return `${diffWeek} weeks ago`;
+  const diffMonth = Math.floor(diffDay / 30);
+  if (diffMonth === 1) return "1 month ago";
+  if (diffMonth < 12) return `${diffMonth} months ago`;
+  const diffYear = Math.floor(diffDay / 365);
+  if (diffYear === 1) return "1 year ago";
+  return `${diffYear} years ago`;
 }
 
 export default function PostCard({ post, onDelete, onUpdate }) {
@@ -145,6 +159,7 @@ export default function PostCard({ post, onDelete, onUpdate }) {
   const [showMenu, setShowMenu] = useState(false);
   const [showHeart, setShowHeart] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [captionExpanded, setCaptionExpanded] = useState(false);
 
   const handleLike = useCallback(async () => {
     const wasLiked = liked;
@@ -225,7 +240,11 @@ export default function PostCard({ post, onDelete, onUpdate }) {
               color: "inherit",
             }}
           >
-            <Avatar alt={post.authorUsername} size={32} />
+            <Avatar
+              src={post.authorAvatarUrl}
+              alt={post.authorUsername}
+              size={32}
+            />
             <span style={styles.username}>{post.authorUsername}</span>
           </Link>
           <button style={styles.moreBtn} onClick={() => setShowMenu(true)}>
@@ -279,7 +298,26 @@ export default function PostCard({ post, onDelete, onUpdate }) {
               >
                 {post.authorUsername}
               </Link>
-              {post.caption}
+              {!captionExpanded && post.caption.length > 125 ? (
+                <>
+                  {post.caption.slice(0, 125).trimEnd()}…{" "}
+                  <button
+                    onClick={() => setCaptionExpanded(true)}
+                    style={{
+                      background: "none",
+                      border: "none",
+                      padding: 0,
+                      color: "#8e8e8e",
+                      cursor: "pointer",
+                      fontSize: 14,
+                    }}
+                  >
+                    more
+                  </button>
+                </>
+              ) : (
+                post.caption
+              )}
             </div>
           )}
           {(post.commentCount || 0) > 0 && (

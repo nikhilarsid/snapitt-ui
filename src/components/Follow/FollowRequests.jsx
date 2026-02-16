@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from "react";
 import { Link } from "react-router-dom";
 import { followApi } from "../../api/follow";
 import Avatar from "../Common/Avatar";
+import FollowButton from "./FollowButton";
 import Loader from "../Common/Loader";
 
 const styles = {
@@ -64,6 +65,7 @@ const styles = {
 export default function FollowRequests() {
   const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [accepted, setAccepted] = useState(new Set());
 
   useEffect(() => {
     loadRequests();
@@ -83,7 +85,7 @@ export default function FollowRequests() {
   const handleApprove = async (username) => {
     try {
       await followApi.approve(username);
-      setRequests((prev) => prev.filter((r) => r.username !== username));
+      setAccepted((prev) => new Set(prev).add(username));
     } catch {}
   };
 
@@ -113,18 +115,29 @@ export default function FollowRequests() {
               </Link>
             </div>
             <div style={styles.actions}>
-              <button
-                style={styles.approveBtn}
-                onClick={() => handleApprove(req.username)}
-              >
-                Confirm
-              </button>
-              <button
-                style={styles.rejectBtn}
-                onClick={() => handleReject(req.username)}
-              >
-                Delete
-              </button>
+              {accepted.has(req.username) ? (
+                <FollowButton
+                  username={req.username}
+                  isFollowing={false}
+                  size="small"
+                  followLabel="Follow back"
+                />
+              ) : (
+                <>
+                  <button
+                    style={styles.approveBtn}
+                    onClick={() => handleApprove(req.username)}
+                  >
+                    Confirm
+                  </button>
+                  <button
+                    style={styles.rejectBtn}
+                    onClick={() => handleReject(req.username)}
+                  >
+                    Delete
+                  </button>
+                </>
+              )}
             </div>
           </div>
         ))

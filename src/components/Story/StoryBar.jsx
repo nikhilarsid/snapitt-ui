@@ -86,17 +86,14 @@ export default function StoryBar() {
         style={styles.item}
         onClick={() => navigate(`/stories/${user?.username}`)}
       >
-        <div style={styles.addBtn}>
-          <Avatar
-            src={user?.avatarUrl}
-            alt={user?.username}
-            size={56}
-            hasStory={hasOwnStory}
-            storySeen={true}
-            isOwnStory={true}
-          />
-          {!hasOwnStory && <span style={styles.addIcon}>+</span>}
-        </div>
+        <Avatar
+          src={user?.avatarUrl}
+          alt={user?.username}
+          size={56}
+          hasStory={hasOwnStory}
+          storySeen={true}
+          isOwnStory={true}
+        />
         <span style={styles.label}>Your story</span>
       </div>
 
