@@ -170,10 +170,6 @@ export default function LoginForm() {
           </button>
         </form>
 
-        <Link to="/forgot-password" style={styles.forgotLink}>
-          Forgot password?
-        </Link>
-
         <SocialButton
           onSuccess={() => toast.success("Welcome!")}
           onError={(msg) => toast.error(msg)}

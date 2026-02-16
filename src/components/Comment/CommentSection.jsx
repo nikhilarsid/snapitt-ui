@@ -135,7 +135,7 @@ function CommentItem({ comment, postId, onReply, onDelete, depth = 0 }) {
       const data = res?.data || [];
       setReplies((prev) => (cursor ? [...prev, ...data] : data));
       setReplyCursor(res?.nextCursor || null);
-      setHasMoreReplies(!!res?.nextCursor);
+      setHasMoreReplies(data.length > 0 && !!res?.nextCursor);
     } catch {
     } finally {
       setLoadingReplies(false);
@@ -157,7 +157,7 @@ function CommentItem({ comment, postId, onReply, onDelete, depth = 0 }) {
 
   const avatarSize = depth === 0 ? 32 : depth === 1 ? 28 : 24;
   const canReply = depth < MAX_REPLY_DEPTH;
-  const canShowReplies = localReplyCount > 0 && depth < MAX_REPLY_DEPTH;
+  const canShowReplies = (localReplyCount > 0 || replies.length > 0) && depth < MAX_REPLY_DEPTH;
   const indentLeft = depth === 0 ? 0 : depth === 1 ? 44 : 32;
 
   return (
@@ -247,7 +247,7 @@ export default function CommentSection({ postId }) {
         const data = res?.data || [];
         setComments((prev) => (loadCursor ? [...prev, ...data] : data));
         setCursor(res?.nextCursor || null);
-        setHasMore(!!res?.nextCursor);
+        setHasMore(data.length > 0 && !!res?.nextCursor);
       } catch {
       } finally {
         setLoading(false);

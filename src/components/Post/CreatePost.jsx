@@ -1,5 +1,6 @@
 import React, { useState, useRef } from "react";
 import { postsApi } from "../../api/posts";
+import { uploadApi } from "../../api/upload";
 import Modal from "../Common/Modal";
 import Icon from "../Common/Icon";
 
@@ -93,6 +94,7 @@ const styles = {
 export default function CreatePost({ onClose, onCreated }) {
   const [mediaUrl, setMediaUrl] = useState("");
   const [previewUrl, setPreviewUrl] = useState("");
+  const [selectedFile, setSelectedFile] = useState(null);
   const [caption, setCaption] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -111,15 +113,13 @@ export default function CreatePost({ onClose, onCreated }) {
       return;
     }
     setError("");
-    const objectUrl = URL.createObjectURL(file);
-    setPreviewUrl(objectUrl);
-    const reader = new FileReader();
-    reader.onload = () => setMediaUrl(reader.result);
-    reader.readAsDataURL(file);
+    setSelectedFile(file);
+    setPreviewUrl(URL.createObjectURL(file));
   };
 
   const handleSubmit = async () => {
-    if (!mediaUrl.trim() || loading) return;
+    const hasMedia = selectedFile || mediaUrl.trim().length > 0;
+    if (!hasMedia || loading) return;
     if (caption.length > 500) {
       setError("Caption must be 500 characters or less");
       return;
@@ -127,8 +127,16 @@ export default function CreatePost({ onClose, onCreated }) {
     setError("");
     setLoading(true);
     try {
+      let finalUrl = mediaUrl.trim();
+
+      // If a local file was selected, upload it first
+      if (selectedFile) {
+        const { url } = await uploadApi.uploadFile(selectedFile);
+        finalUrl = url;
+      }
+
       const newPost = await postsApi.createPost({
-        mediaUrl: mediaUrl.trim(),
+        mediaUrl: finalUrl,
         caption: caption.trim() || undefined,
       });
       onCreated?.(newPost);
@@ -142,12 +150,12 @@ export default function CreatePost({ onClose, onCreated }) {
 
   const displayPreview =
     previewUrl || (mediaUrl.startsWith("http") ? mediaUrl : "");
-  const hasMedia = mediaUrl.trim().length > 0;
+  const hasMedia = selectedFile || mediaUrl.trim().length > 0;
 
   return (
     <Modal isOpen onClose={onClose} title="Create new post" maxWidth={520}>
       <div style={styles.form}>
-        {!showUrlInput && !hasMedia ? (
+        {!showUrlInput && !selectedFile && !mediaUrl ? (
           <>
             <input
               ref={fileInputRef}
@@ -189,7 +197,7 @@ export default function CreatePost({ onClose, onCreated }) {
               Paste image URL
             </button>
           </>
-        ) : !previewUrl && !mediaUrl.startsWith("data:") ? (
+        ) : !previewUrl && !selectedFile ? (
           <>
             <input
               style={styles.input}
@@ -242,6 +250,7 @@ export default function CreatePost({ onClose, onCreated }) {
               onClick={() => {
                 setMediaUrl("");
                 setPreviewUrl("");
+                setSelectedFile(null);
                 setShowUrlInput(false);
               }}
             >
@@ -269,7 +278,7 @@ export default function CreatePost({ onClose, onCreated }) {
           onClick={handleSubmit}
           disabled={!hasMedia || loading}
         >
-          {loading ? "Sharing..." : "Share"}
+          {loading ? "Uploading..." : "Share"}
         </button>
       </div>
     </Modal>

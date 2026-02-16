@@ -1,5 +1,6 @@
 import React, { useState, useRef } from "react";
 import { storiesApi } from "../../api/stories";
+import { uploadApi } from "../../api/upload";
 import Modal from "../Common/Modal";
 import Icon from "../Common/Icon";
 
@@ -81,6 +82,7 @@ const styles = {
 export default function CreateStory({ onClose }) {
   const [mediaUrl, setMediaUrl] = useState("");
   const [previewUrl, setPreviewUrl] = useState("");
+  const [selectedFile, setSelectedFile] = useState(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [showUrlInput, setShowUrlInput] = useState(false);
@@ -98,24 +100,28 @@ export default function CreateStory({ onClose }) {
       return;
     }
     setError("");
-    const objectUrl = URL.createObjectURL(file);
-    setPreviewUrl(objectUrl);
-    // For now, convert to base64 data URL since backend expects a URL
-    const reader = new FileReader();
-    reader.onload = () => setMediaUrl(reader.result);
-    reader.readAsDataURL(file);
+    setSelectedFile(file);
+    setPreviewUrl(URL.createObjectURL(file));
   };
 
   const handleSubmit = async () => {
-    if (!mediaUrl.trim() || loading) return;
+    if ((!selectedFile && !mediaUrl.trim()) || loading) return;
     setError("");
     setLoading(true);
     try {
+      let finalUrl = mediaUrl.trim();
+
+      // If a local file was selected, upload it first
+      if (selectedFile) {
+        const { url } = await uploadApi.uploadFile(selectedFile);
+        finalUrl = url;
+      }
+
       // 24 hours default - no user selection
       const expiresAt = new Date(
         Date.now() + 24 * 60 * 60 * 1000,
       ).toISOString();
-      await storiesApi.createStory({ mediaUrl: mediaUrl.trim(), expiresAt });
+      await storiesApi.createStory({ mediaUrl: finalUrl, expiresAt });
       onClose();
     } catch (err) {
       setError(err.message || "Failed to create story");
@@ -124,13 +130,14 @@ export default function CreateStory({ onClose }) {
     }
   };
 
+  const hasMedia = selectedFile || mediaUrl.trim().length > 0;
   const displayPreview =
     previewUrl || (mediaUrl.startsWith("http") ? mediaUrl : "");
 
   return (
     <Modal isOpen onClose={onClose} title="Create new story" maxWidth={420}>
       <div style={styles.form}>
-        {!showUrlInput && !mediaUrl ? (
+        {!showUrlInput && !selectedFile && !mediaUrl ? (
           <>
             <input
               ref={fileInputRef}
@@ -172,7 +179,7 @@ export default function CreateStory({ onClose }) {
               Paste image URL
             </button>
           </>
-        ) : !previewUrl && !mediaUrl.startsWith("data:") ? (
+        ) : !previewUrl && !selectedFile ? (
           <>
             <input
               style={styles.input}
@@ -225,6 +232,7 @@ export default function CreateStory({ onClose }) {
               onClick={() => {
                 setMediaUrl("");
                 setPreviewUrl("");
+                setSelectedFile(null);
                 setShowUrlInput(false);
               }}
             >
@@ -240,12 +248,12 @@ export default function CreateStory({ onClose }) {
         <button
           style={{
             ...styles.button,
-            ...(!mediaUrl.trim() || loading ? styles.buttonDisabled : {}),
+            ...(!hasMedia || loading ? styles.buttonDisabled : {}),
           }}
           onClick={handleSubmit}
-          disabled={!mediaUrl.trim() || loading}
+          disabled={!hasMedia || loading}
         >
-          {loading ? "Sharing..." : "Share Story"}
+          {loading ? "Uploading..." : "Share Story"}
         </button>
       </div>
     </Modal>
