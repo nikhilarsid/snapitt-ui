@@ -1,0 +1,238 @@
+import React, { useState, useEffect, useCallback } from "react";
+import { useParams, useNavigate } from "react-router-dom";
+import { storiesApi } from "../../api/stories";
+import Avatar from "../Common/Avatar";
+import Icon from "../Common/Icon";
+import Loader from "../Common/Loader";
+
+const styles = {
+  overlay: {
+    position: "fixed",
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    background: "#1a1a2e",
+    zIndex: 2000,
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  container: {
+    position: "relative",
+    width: "100%",
+    maxWidth: 420,
+    maxHeight: "100vh",
+    display: "flex",
+    flexDirection: "column",
+  },
+  header: {
+    display: "flex",
+    alignItems: "center",
+    gap: 10,
+    padding: "16px",
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    zIndex: 10,
+    background: "linear-gradient(180deg, rgba(0,0,0,0.4) 0%, transparent 100%)",
+  },
+  username: {
+    color: "#fff",
+    fontWeight: 600,
+    fontSize: 14,
+    flex: 1,
+  },
+  time: {
+    color: "rgba(255,255,255,0.7)",
+    fontSize: 12,
+  },
+  closeBtn: {
+    background: "none",
+    border: "none",
+    cursor: "pointer",
+    color: "#fff",
+    padding: 4,
+    display: "flex",
+  },
+  deleteBtn: {
+    background: "none",
+    border: "none",
+    cursor: "pointer",
+    color: "#fff",
+    padding: 4,
+    display: "flex",
+  },
+  image: {
+    width: "100%",
+    height: "80vh",
+    objectFit: "contain",
+    borderRadius: 12,
+    background: "#000",
+  },
+  progressBar: {
+    display: "flex",
+    gap: 4,
+    padding: "8px 16px",
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    zIndex: 11,
+  },
+  progressSegment: (active, done) => ({
+    flex: 1,
+    height: 3,
+    borderRadius: 2,
+    background: done
+      ? "rgba(255,255,255,0.9)"
+      : active
+        ? "rgba(255,255,255,0.7)"
+        : "rgba(255,255,255,0.3)",
+    overflow: "hidden",
+  }),
+  navArea: {
+    position: "absolute",
+    top: 80,
+    bottom: 60,
+    width: "30%",
+    cursor: "pointer",
+    zIndex: 5,
+  },
+  empty: {
+    color: "#fff",
+    textAlign: "center",
+    padding: 40,
+    fontSize: 16,
+  },
+};
+
+function timeAgo(dateStr) {
+  const diff = Math.floor((Date.now() - new Date(dateStr)) / 1000);
+  if (diff < 60) return `${diff}s`;
+  if (diff < 3600) return `${Math.floor(diff / 60)}m`;
+  if (diff < 86400) return `${Math.floor(diff / 3600)}h`;
+  return `${Math.floor(diff / 86400)}d`;
+}
+
+export default function StoryViewer() {
+  const { username } = useParams();
+  const navigate = useNavigate();
+  const [stories, setStories] = useState([]);
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [deleting, setDeleting] = useState(false);
+
+  useEffect(() => {
+    loadStories();
+  }, [username]);
+
+  const loadStories = async () => {
+    setLoading(true);
+    try {
+      const res = await storiesApi.getUserStories(username, 50);
+      setStories(res?.data || []);
+    } catch {
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const goNext = useCallback(() => {
+    if (currentIndex < stories.length - 1) {
+      setCurrentIndex((i) => i + 1);
+    } else {
+      navigate(-1);
+    }
+  }, [currentIndex, stories.length, navigate]);
+
+  const goPrev = useCallback(() => {
+    if (currentIndex > 0) setCurrentIndex((i) => i - 1);
+  }, [currentIndex]);
+
+  const handleDelete = async () => {
+    if (!stories[currentIndex] || deleting) return;
+    setDeleting(true);
+    try {
+      await storiesApi.deleteStory(stories[currentIndex].id);
+      const updated = stories.filter((_, i) => i !== currentIndex);
+      setStories(updated);
+      if (updated.length === 0) navigate(-1);
+      else if (currentIndex >= updated.length)
+        setCurrentIndex(updated.length - 1);
+    } catch {
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  useEffect(() => {
+    const timer = setTimeout(goNext, 5000);
+    return () => clearTimeout(timer);
+  }, [currentIndex, goNext]);
+
+  useEffect(() => {
+    const handleKey = (e) => {
+      if (e.key === "ArrowRight") goNext();
+      if (e.key === "ArrowLeft") goPrev();
+      if (e.key === "Escape") navigate(-1);
+    };
+    window.addEventListener("keydown", handleKey);
+    return () => window.removeEventListener("keydown", handleKey);
+  }, [goNext, goPrev, navigate]);
+
+  const current = stories[currentIndex];
+
+  return (
+    <div style={styles.overlay}>
+      {loading ? (
+        <Loader size={40} />
+      ) : stories.length === 0 ? (
+        <div>
+          <p style={styles.empty}>No stories available</p>
+          <button style={styles.closeBtn} onClick={() => navigate(-1)}>
+            <Icon name="x" size={28} />
+          </button>
+        </div>
+      ) : (
+        <div style={styles.container}>
+          <div style={styles.progressBar}>
+            {stories.map((_, i) => (
+              <div
+                key={i}
+                style={styles.progressSegment(
+                  i === currentIndex,
+                  i < currentIndex,
+                )}
+              />
+            ))}
+          </div>
+
+          <div style={styles.header}>
+            <Avatar src="" alt={current?.authorUsername} size={32} />
+            <span style={styles.username}>{current?.authorUsername}</span>
+            <span style={styles.time}>{timeAgo(current?.createdAt)}</span>
+            {current?.canDelete && (
+              <button
+                style={styles.deleteBtn}
+                onClick={handleDelete}
+                disabled={deleting}
+              >
+                <Icon name="trash" size={20} />
+              </button>
+            )}
+            <button style={styles.closeBtn} onClick={() => navigate(-1)}>
+              <Icon name="x" size={24} />
+            </button>
+          </div>
+
+          <img src={current?.mediaUrl} alt="Story" style={styles.image} />
+
+          <div style={{ ...styles.navArea, left: 0 }} onClick={goPrev} />
+          <div style={{ ...styles.navArea, right: 0 }} onClick={goNext} />
+        </div>
+      )}
+    </div>
+  );
+}
