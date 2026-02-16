@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { storiesApi } from "../../api/stories";
+import { feedApi } from "../../api/feed";
 import Avatar from "../Common/Avatar";
 import Icon from "../Common/Icon";
 import Loader from "../Common/Loader";
@@ -133,6 +134,10 @@ export default function StoryViewer() {
     try {
       const res = await storiesApi.getUserStories(username, 50);
       setStories(res?.data || []);
+      // Mark this creator's stories as seen in the feed
+      try {
+        await feedApi.markStorySeenByCreator(username);
+      } catch {}
     } catch {
     } finally {
       setLoading(false);

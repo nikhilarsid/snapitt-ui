@@ -167,9 +167,7 @@ function CommentItem({ comment, postId, onReply, onDelete, depth = 0 }) {
           <Avatar alt={comment.authorUsername} size={avatarSize} />
         </Link>
         <div style={styles.commentBody}>
-          <div
-            style={{ ...styles.commentText, fontSize: depth > 0 ? 13 : 14 }}
-          >
+          <div style={{ ...styles.commentText, fontSize: depth > 0 ? 13 : 14 }}>
             <Link
               to={`/profile/${comment.authorUsername}`}
               style={styles.commentUser}
@@ -188,10 +186,7 @@ function CommentItem({ comment, postId, onReply, onDelete, depth = 0 }) {
               </button>
             )}
             {canReply && (
-              <button
-                style={styles.replyBtn}
-                onClick={() => onReply(comment)}
-              >
+              <button style={styles.replyBtn} onClick={() => onReply(comment)}>
                 Reply
               </button>
             )}

@@ -172,7 +172,7 @@ export default function PostCard({ post, onDelete, onUpdate }) {
       } else {
         // Unexpected error — revert optimistic update
         setLiked(wasLiked);
-        setLikeCount((c) => wasLiked ? c + 1 : Math.max(0, c - 1));
+        setLikeCount((c) => (wasLiked ? c + 1 : Math.max(0, c - 1)));
       }
     }
   }, [liked, post.id]);

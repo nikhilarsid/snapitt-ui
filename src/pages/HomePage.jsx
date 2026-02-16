@@ -91,8 +91,7 @@ export default function HomePage() {
               key={post.id || i}
               ref={i === items.length - 1 ? lastElementRef : null}
               onMouseEnter={() => {
-                if (item.id && !item.seen)
-                  handlePostSeen(item.id);
+                if (item.id && !item.seen) handlePostSeen(item.id);
               }}
             >
               <PostCard post={post} onDelete={handleDelete} />

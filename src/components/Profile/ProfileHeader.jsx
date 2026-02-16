@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import Avatar from "../Common/Avatar";
 import Icon from "../Common/Icon";
@@ -88,6 +89,7 @@ export default function ProfileHeader({
   onProfileUpdate,
 }) {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [showFollowers, setShowFollowers] = useState(false);
   const [showFollowing, setShowFollowing] = useState(false);
   const [showEdit, setShowEdit] = useState(false);
@@ -123,11 +125,11 @@ export default function ProfileHeader({
               alt={profile.username}
               size={isMobile ? 80 : 150}
               hasStory={profile.hasStory}
-              storySeen={isOwnProfile}
+              storySeen={profile.storySeenByViewer}
               isOwnStory={isOwnProfile}
               onClick={() => {
                 if (profile.hasStory) {
-                  window.location.href = `/stories/${profile.username}`;
+                  navigate(`/stories/${profile.username}`);
                 }
               }}
             />

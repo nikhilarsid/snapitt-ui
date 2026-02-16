@@ -18,4 +18,7 @@ export const feedApi = {
 
   markStorySeen: (feedStoryId) =>
     api.patch(`/api/v1/feed/see/story/${feedStoryId}`),
+
+  markStorySeenByCreator: (creatorUsername) =>
+    api.patch(`/api/v1/feed/see/story/by-creator/${creatorUsername}`),
 };
