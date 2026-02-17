@@ -10,7 +10,7 @@ const baseFollow = {
   fontWeight: 600,
   cursor: "pointer",
   border: "none",
-  background: "#0095f6",
+  background: "#8b3d55",
   color: "#fff",
   transition: "background 0.2s",
   whiteSpace: "nowrap",
@@ -45,7 +45,8 @@ export default function FollowButton({
   followLabel = "Follow",
 }) {
   const deriveStatus = () => {
-    if (initialStatus === "pending" || initialStatus === "requested") return "requested";
+    if (initialStatus === "pending" || initialStatus === "requested")
+      return "requested";
     if (initialStatus === "approved" || initialFollowing) return "following";
     return "none";
   };

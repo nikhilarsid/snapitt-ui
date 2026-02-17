@@ -6,6 +6,7 @@ import Icon from "../Common/Icon";
 import FollowButton from "../Follow/FollowButton";
 import FollowersList from "../Follow/FollowersList";
 import EditProfile from "./EditProfile";
+import CreateStory from "../Story/CreateStory";
 
 const styles = {
   container: {
@@ -154,6 +155,7 @@ export default function ProfileHeader({
   const [showFollowers, setShowFollowers] = useState(false);
   const [showFollowing, setShowFollowing] = useState(false);
   const [showEdit, setShowEdit] = useState(false);
+  const [showCreateStory, setShowCreateStory] = useState(false);
   const [bioExpanded, setBioExpanded] = useState(false);
   const [width, setWidth] = useState(window.innerWidth);
 
@@ -213,6 +215,8 @@ export default function ProfileHeader({
       onClick={() => {
         if (profile.hasStory) {
           navigate(`/stories/${profile.username}`);
+        } else if (isOwnProfile) {
+          setShowCreateStory(true);
         }
       }}
     />
@@ -365,6 +369,10 @@ export default function ProfileHeader({
             setShowEdit(false);
           }}
         />
+      )}
+
+      {showCreateStory && (
+        <CreateStory onClose={() => setShowCreateStory(false)} />
       )}
     </>
   );

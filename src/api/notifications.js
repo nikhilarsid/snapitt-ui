@@ -8,4 +8,8 @@ export const notificationsApi = {
     if (cursor) params.set("cursor", cursor);
     return api.get(`/api/v1/notifications?${params}`);
   },
+
+  getUnseenCount: () => api.get("/api/v1/notifications/unseen-count"),
+
+  markAllSeen: () => api.post("/api/v1/notifications/mark-seen"),
 };

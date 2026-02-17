@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
 import { useAuth } from "../../context/AuthContext";
 import InputField from "./InputField";
@@ -91,7 +91,8 @@ const styles = {
 };
 
 export default function SignupForm() {
-  const { signup } = useAuth();
+  const { signup, refreshUser } = useAuth();
+  const navigate = useNavigate();
   const [form, setForm] = useState({
     name: "",
     username: "",
@@ -126,6 +127,10 @@ export default function SignupForm() {
     try {
       await signup(form);
       toast.success("Account created successfully!");
+      // Navigate to setup-profile BEFORE fetching user,
+      // so PublicRoute doesn't redirect to / first
+      navigate("/setup-profile", { replace: true });
+      await refreshUser();
     } catch (err) {
       toast.error(err.message || "Signup failed");
     } finally {

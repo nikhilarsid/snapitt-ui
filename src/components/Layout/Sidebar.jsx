@@ -1,10 +1,12 @@
-import React, { useState } from "react";
-import { NavLink, useNavigate } from "react-router-dom";
+import React, { useState, useEffect } from "react";
+import { NavLink, useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
+import { notificationsApi } from "../../api/notifications";
 import Icon from "../Common/Icon";
 import Avatar from "../Common/Avatar";
 import CreatePost from "../Post/CreatePost";
 import CreateStory from "../Story/CreateStory";
+import ConfirmLogoutModal from "../Common/ConfirmLogoutModal";
 
 const styles = {
   navbar: {
@@ -124,15 +126,43 @@ const styles = {
 export default function Sidebar() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [hoveredItem, setHoveredItem] = useState(null);
   const [showCreateMenu, setShowCreateMenu] = useState(false);
   const [showCreatePost, setShowCreatePost] = useState(false);
   const [showCreateStory, setShowCreateStory] = useState(false);
+  const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
+  const [unseenCount, setUnseenCount] = useState(0);
+
+  useEffect(() => {
+    const fetchCount = async () => {
+      try {
+        const res = await notificationsApi.getUnseenCount();
+        setUnseenCount(res?.count || 0);
+      } catch {}
+    };
+    fetchCount();
+    const interval = setInterval(fetchCount, 30000);
+    return () => clearInterval(interval);
+  }, []);
+
+  // Mark notifications as seen and clear badge when on notifications page
+  useEffect(() => {
+    if (location.pathname === "/notifications") {
+      setUnseenCount(0);
+      notificationsApi.markAllSeen().catch(() => {});
+    }
+  }, [location.pathname]);
 
   const navItems = [
     { to: "/", icon: "home", iconActive: "homeFilled", label: "Feed" },
     { to: "/search", icon: "search", label: "Search" },
-    { to: "/notifications", icon: "bell", label: "Notifications" },
+    {
+      to: "/notifications",
+      icon: "bell",
+      label: "Notifications",
+      badge: unseenCount > 0,
+    },
     {
       to: `/profile/${user?.username}`,
       icon: "user",
@@ -179,14 +209,30 @@ export default function Sidebar() {
                       }
                     />
                   ) : (
-                    <Icon
-                      name={
-                        isActive && item.iconActive
-                          ? item.iconActive
-                          : item.icon
-                      }
-                      size={20}
-                    />
+                    <span style={{ position: "relative", display: "flex" }}>
+                      <Icon
+                        name={
+                          isActive && item.iconActive
+                            ? item.iconActive
+                            : item.icon
+                        }
+                        size={20}
+                      />
+                      {item.badge && (
+                        <span
+                          style={{
+                            position: "absolute",
+                            top: -2,
+                            right: -4,
+                            width: 8,
+                            height: 8,
+                            borderRadius: "50%",
+                            background: "#ed4956",
+                            border: "2px solid #fff",
+                          }}
+                        />
+                      )}
+                    </span>
                   )}
                   <span>{item.label}</span>
                 </>
@@ -255,10 +301,7 @@ export default function Sidebar() {
             }}
             onMouseEnter={() => setHoveredItem("logout")}
             onMouseLeave={() => setHoveredItem(null)}
-            onClick={async () => {
-              await logout();
-              navigate("/login");
-            }}
+            onClick={() => setShowLogoutConfirm(true)}
             title="Logout"
           >
             <Icon name="logout" size={20} />
@@ -286,6 +329,16 @@ export default function Sidebar() {
       {showCreateStory && (
         <CreateStory onClose={() => setShowCreateStory(false)} />
       )}
+
+      <ConfirmLogoutModal
+        isOpen={showLogoutConfirm}
+        onCancel={() => setShowLogoutConfirm(false)}
+        onConfirm={async () => {
+          setShowLogoutConfirm(false);
+          await logout();
+          navigate("/login");
+        }}
+      />
     </>
   );
 }

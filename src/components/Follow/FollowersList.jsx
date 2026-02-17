@@ -101,7 +101,14 @@ export default function FollowersList({
               {item.username !== user?.username && (
                 <FollowButton
                   username={item.username}
-                  isFollowing={type === "following" ? true : item.alsoFollowing}
+                  isFollowing={
+                    item.viewerFollowStatus === "approved" ||
+                    (type === "following" && !item.viewerFollowStatus)
+                  }
+                  initialStatus={
+                    item.viewerFollowStatus ||
+                    (type === "following" ? "approved" : undefined)
+                  }
                 />
               )}
             </div>

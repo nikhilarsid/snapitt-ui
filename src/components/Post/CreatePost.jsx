@@ -139,6 +139,10 @@ export default function CreatePost({ onClose, onCreated }) {
         mediaUrl: finalUrl,
         caption: caption.trim() || undefined,
       });
+      // Dispatch event so the feed can inject the post at the top
+      window.dispatchEvent(
+        new CustomEvent("snappit:post-created", { detail: newPost }),
+      );
       onCreated?.(newPost);
       onClose();
     } catch (err) {

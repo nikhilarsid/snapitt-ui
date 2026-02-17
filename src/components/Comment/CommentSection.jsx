@@ -74,7 +74,7 @@ const styles = {
   submitBtn: {
     background: "none",
     border: "none",
-    color: "#0095f6",
+    color: "#8b3d55",
     fontSize: 14,
     fontWeight: 600,
     cursor: "pointer",
@@ -187,7 +187,7 @@ function CommentItem({ comment, postId, onReply, onDelete, depth = 0 }) {
               <button style={styles.replyBtn} onClick={toggleReplies}>
                 {showReplies
                   ? "Hide replies"
-                  : `View ${localReplyCount - 1} ${localReplyCount === 2 ? "reply" : "replies"}`}
+                  : `View ${localReplyCount} ${localReplyCount === 1 ? "reply" : "replies"}`}
               </button>
             )}
             {canReply && (

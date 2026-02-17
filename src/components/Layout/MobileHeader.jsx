@@ -1,7 +1,8 @@
-import React from "react";
+import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import Icon from "../Common/Icon";
+import ConfirmLogoutModal from "../Common/ConfirmLogoutModal";
 
 const styles = {
   header: {
@@ -45,15 +46,31 @@ const styles = {
 export default function MobileHeader() {
   const { logout } = useAuth();
   const navigate = useNavigate();
+  const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
 
   return (
-    <header style={styles.header}>
-      <div style={styles.logo} onClick={() => navigate("/")}>
-        Snappit
-      </div>
-      <button style={styles.iconBtn} onClick={logout}>
-        <Icon name="logout" size={22} />
-      </button>
-    </header>
+    <>
+      <header style={styles.header}>
+        <div style={styles.logo} onClick={() => navigate("/")}>
+          Snappit
+        </div>
+        <button
+          style={styles.iconBtn}
+          onClick={() => setShowLogoutConfirm(true)}
+        >
+          <Icon name="logout" size={22} />
+        </button>
+      </header>
+
+      <ConfirmLogoutModal
+        isOpen={showLogoutConfirm}
+        onCancel={() => setShowLogoutConfirm(false)}
+        onConfirm={async () => {
+          setShowLogoutConfirm(false);
+          await logout();
+          navigate("/login");
+        }}
+      />
+    </>
   );
 }

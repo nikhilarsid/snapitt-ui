@@ -19,7 +19,7 @@ export default function ErrorMessage({ message, onRetry }) {
         <button
           onClick={onRetry}
           style={{
-            background: "#0095f6",
+            background: "#8b3d55",
             color: "#fff",
             border: "none",
             borderRadius: 8,

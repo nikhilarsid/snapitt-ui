@@ -4,6 +4,7 @@ import { feedApi } from "../../api/feed";
 import { storiesApi } from "../../api/stories";
 import { useAuth } from "../../context/AuthContext";
 import Avatar from "../Common/Avatar";
+import CreateStory from "./CreateStory";
 
 const styles = {
   container: {
@@ -43,7 +44,7 @@ const styles = {
     position: "absolute",
     bottom: 0,
     right: 0,
-    background: "#0095f6",
+    background: "#8b3d55",
     color: "#fff",
     width: 18,
     height: 18,
@@ -63,6 +64,7 @@ export default function StoryBar() {
   const navigate = useNavigate();
   const [stories, setStories] = useState([]);
   const [hasOwnStory, setHasOwnStory] = useState(false);
+  const [showCreateStory, setShowCreateStory] = useState(false);
 
   useEffect(() => {
     loadStories();
@@ -73,52 +75,72 @@ export default function StoryBar() {
       const res = await feedApi.getStoryFeed(20);
       const storyList = res?.data || [];
       setStories(storyList);
-      // Check if user's own story exists in the feed
       setHasOwnStory(
         storyList.some((s) => s.creatorUsername === user?.username),
       );
     } catch {}
   };
 
+  const handleOwnStoryClick = () => {
+    if (hasOwnStory) {
+      navigate(`/stories/${user?.username}`);
+    } else {
+      setShowCreateStory(true);
+    }
+  };
+
   return (
-    <div style={styles.container}>
-      <div
-        style={styles.item}
-        onClick={() => navigate(`/stories/${user?.username}`)}
-      >
-        <Avatar
-          src={user?.avatarUrl}
-          alt={user?.username}
-          size={56}
-          hasStory={hasOwnStory}
-          storySeen={true}
-          isOwnStory={true}
-        />
-        <span style={styles.label}>Your story</span>
+    <>
+      <div style={styles.container}>
+        <div style={styles.item} onClick={handleOwnStoryClick}>
+          <div style={styles.addBtn}>
+            <Avatar
+              src={user?.avatarUrl}
+              alt={user?.username}
+              size={56}
+              hasStory={hasOwnStory}
+              storySeen={true}
+              isOwnStory={true}
+            />
+            {!hasOwnStory && <div style={styles.addIcon}>+</div>}
+          </div>
+          <span style={styles.label}>Your story</span>
+        </div>
+
+        {stories.map((s) => {
+          if (s.creatorUsername === user?.username) return null;
+          return (
+            <div
+              key={s.feedStoryId || s.creatorUsername}
+              style={styles.item}
+              onClick={async () => {
+                try {
+                  await feedApi.markStorySeen(s.feedStoryId);
+                } catch {}
+                navigate(`/stories/${s.creatorUsername}`);
+              }}
+            >
+              <Avatar
+                alt={s.creatorUsername}
+                src={s.creatorAvatarUrl}
+                size={56}
+                hasStory
+                storySeen={s.seen}
+              />
+              <span style={styles.label}>{s.creatorUsername}</span>
+            </div>
+          );
+        })}
       </div>
 
-      {stories.map((s) => (
-        <div
-          key={s.feedStoryId || s.creatorUsername}
-          style={styles.item}
-          onClick={async () => {
-            try {
-              await feedApi.markStorySeen(s.feedStoryId);
-            } catch {}
-            navigate(`/stories/${s.creatorUsername}`);
+      {showCreateStory && (
+        <CreateStory
+          onClose={() => {
+            setShowCreateStory(false);
+            loadStories();
           }}
-        >
-          <Avatar
-            alt={s.creatorUsername}
-            src={s.creatorAvatarUrl}
-            size={56}
-            hasStory
-            storySeen={s.seen}
-            isOwnStory={s.creatorUsername === user?.username}
-          />
-          <span style={styles.label}>{s.creatorUsername}</span>
-        </div>
-      ))}
-    </div>
+        />
+      )}
+    </>
   );
 }

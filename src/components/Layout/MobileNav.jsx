@@ -1,6 +1,7 @@
-import React, { useState } from "react";
-import { NavLink } from "react-router-dom";
+import React, { useState, useEffect } from "react";
+import { NavLink, useLocation } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
+import { notificationsApi } from "../../api/notifications";
 import Icon from "../Common/Icon";
 import Avatar from "../Common/Avatar";
 import CreatePost from "../Post/CreatePost";
@@ -62,15 +63,36 @@ const styles = {
 
 export default function MobileNav() {
   const { user } = useAuth();
+  const location = useLocation();
   const [showCreateMenu, setShowCreateMenu] = useState(false);
   const [showCreatePost, setShowCreatePost] = useState(false);
   const [showCreateStory, setShowCreateStory] = useState(false);
+  const [unseenCount, setUnseenCount] = useState(0);
+
+  useEffect(() => {
+    const fetchCount = async () => {
+      try {
+        const res = await notificationsApi.getUnseenCount();
+        setUnseenCount(res?.count || 0);
+      } catch {}
+    };
+    fetchCount();
+    const interval = setInterval(fetchCount, 30000);
+    return () => clearInterval(interval);
+  }, []);
+
+  useEffect(() => {
+    if (location.pathname === "/notifications") {
+      setUnseenCount(0);
+      notificationsApi.markAllSeen().catch(() => {});
+    }
+  }, [location.pathname]);
 
   const items = [
     { to: "/", icon: "home", iconActive: "homeFilled" },
     { to: "/search", icon: "search" },
     { action: "create", icon: "plus" },
-    { to: "/notifications", icon: "bell" },
+    { to: "/notifications", icon: "bell", badge: unseenCount > 0 },
     { to: `/profile/${user?.username}`, icon: "user", isProfile: true },
   ];
 
@@ -101,14 +123,30 @@ export default function MobileNav() {
                       style={isActive ? { border: "2px solid #8b3d55" } : {}}
                     />
                   ) : (
-                    <Icon
-                      name={
-                        isActive && item.iconActive
-                          ? item.iconActive
-                          : item.icon
-                      }
-                      size={26}
-                    />
+                    <span style={{ position: "relative", display: "flex" }}>
+                      <Icon
+                        name={
+                          isActive && item.iconActive
+                            ? item.iconActive
+                            : item.icon
+                        }
+                        size={26}
+                      />
+                      {item.badge && (
+                        <span
+                          style={{
+                            position: "absolute",
+                            top: -2,
+                            right: -4,
+                            width: 8,
+                            height: 8,
+                            borderRadius: "50%",
+                            background: "#ed4956",
+                            border: "2px solid #fff",
+                          }}
+                        />
+                      )}
+                    </span>
                   )}
                 </div>
               )}

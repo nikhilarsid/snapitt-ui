@@ -2,9 +2,12 @@ import React, { useState, useEffect, useCallback } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { storiesApi } from "../../api/stories";
 import { feedApi } from "../../api/feed";
+import { useAuth } from "../../context/AuthContext";
 import Avatar from "../Common/Avatar";
 import Icon from "../Common/Icon";
 import Loader from "../Common/Loader";
+import CreateStory from "./CreateStory";
+import { timeAgoShort } from "../../utils/timeAgo";
 
 const styles = {
   overlay: {
@@ -109,21 +112,15 @@ const styles = {
   },
 };
 
-function timeAgo(dateStr) {
-  const diff = Math.floor((Date.now() - new Date(dateStr)) / 1000);
-  if (diff < 60) return `${diff}s`;
-  if (diff < 3600) return `${Math.floor(diff / 60)}m`;
-  if (diff < 86400) return `${Math.floor(diff / 3600)}h`;
-  return `${Math.floor(diff / 86400)}d`;
-}
-
 export default function StoryViewer() {
   const { username } = useParams();
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [stories, setStories] = useState([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [loading, setLoading] = useState(true);
   const [deleting, setDeleting] = useState(false);
+  const [showCreateStory, setShowCreateStory] = useState(false);
 
   useEffect(() => {
     loadStories();
@@ -194,12 +191,50 @@ export default function StoryViewer() {
       {loading ? (
         <Loader size={40} />
       ) : stories.length === 0 ? (
-        <div>
-          <p style={styles.empty}>No stories available</p>
-          <button style={styles.closeBtn} onClick={() => navigate(-1)}>
-            <Icon name="x" size={28} />
-          </button>
-        </div>
+        username === user?.username ? (
+          <>
+            {!showCreateStory ? (
+              <div style={{ textAlign: "center" }}>
+                <p style={styles.empty}>You have no active stories</p>
+                <button
+                  style={{
+                    padding: "10px 24px",
+                    borderRadius: 8,
+                    border: "none",
+                    background: "#8b3d55",
+                    color: "#fff",
+                    fontSize: 14,
+                    fontWeight: 600,
+                    cursor: "pointer",
+                    marginTop: 8,
+                  }}
+                  onClick={() => setShowCreateStory(true)}
+                >
+                  Add Story
+                </button>
+                <div style={{ marginTop: 16 }}>
+                  <button style={styles.closeBtn} onClick={() => navigate(-1)}>
+                    <Icon name="x" size={28} />
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <CreateStory
+                onClose={() => {
+                  setShowCreateStory(false);
+                  navigate(-1);
+                }}
+              />
+            )}
+          </>
+        ) : (
+          <div>
+            <p style={styles.empty}>No stories available</p>
+            <button style={styles.closeBtn} onClick={() => navigate(-1)}>
+              <Icon name="x" size={28} />
+            </button>
+          </div>
+        )
       ) : (
         <div style={styles.container}>
           <div style={styles.progressBar}>
@@ -217,7 +252,7 @@ export default function StoryViewer() {
           <div style={styles.header}>
             <Avatar src="" alt={current?.authorUsername} size={32} />
             <span style={styles.username}>{current?.authorUsername}</span>
-            <span style={styles.time}>{timeAgo(current?.createdAt)}</span>
+            <span style={styles.time}>{timeAgoShort(current?.createdAt)}</span>
             {current?.canDelete && (
               <button
                 style={styles.deleteBtn}

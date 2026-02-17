@@ -24,7 +24,7 @@ const styles = {
   },
   uploadBtn: {
     padding: "8px 16px",
-    background: "#0095f6",
+    background: "#8b3d55",
     color: "#fff",
     border: "none",
     borderRadius: 8,
@@ -82,7 +82,7 @@ const styles = {
   },
   button: {
     padding: "10px 20px",
-    background: "#0095f6",
+    background: "#8b3d55",
     color: "#fff",
     border: "none",
     borderRadius: 8,
@@ -160,6 +160,22 @@ export default function EditProfile({ profile, onClose, onUpdate }) {
     if (payload.bio !== undefined && payload.bio.length > 160) {
       setError("Bio must be under 160 characters");
       return;
+    }
+    if (
+      payload.avatarUrl &&
+      payload.avatarUrl.length > 0 &&
+      !payload.avatarUrl.startsWith("/uploads/")
+    ) {
+      try {
+        const url = new URL(payload.avatarUrl);
+        if (!["http:", "https:"].includes(url.protocol)) {
+          setError("Avatar URL must start with http:// or https://");
+          return;
+        }
+      } catch {
+        setError("Please enter a valid URL for avatar");
+        return;
+      }
     }
 
     setError("");

@@ -6,6 +6,7 @@ import Avatar from "../Common/Avatar";
 import FollowButton from "../Follow/FollowButton";
 import Loader from "../Common/Loader";
 import ErrorMessage from "../Common/ErrorMessage";
+import { timeAgoShort } from "../../utils/timeAgo";
 
 const styles = {
   list: {
@@ -74,16 +75,6 @@ const NOTIFICATION_TEXT = {
   STORY_LIKE: "liked your story",
 };
 
-function timeAgo(dateStr) {
-  if (!dateStr) return "";
-  const diff = Math.floor((Date.now() - new Date(dateStr)) / 1000);
-  if (diff < 60) return `${diff}s`;
-  if (diff < 3600) return `${Math.floor(diff / 60)}m`;
-  if (diff < 86400) return `${Math.floor(diff / 3600)}h`;
-  if (diff < 604800) return `${Math.floor(diff / 86400)}d`;
-  return `${Math.floor(diff / 604800)}w`;
-}
-
 export default function NotificationList() {
   const fetchFn = useCallback(async (cursor) => {
     const res = await notificationsApi.getNotifications(20, cursor);
@@ -147,13 +138,17 @@ export default function NotificationList() {
                   ""}
               </div>
               <div style={styles.time}>
-                {timeAgo(notif.createdAt || notif.timestamp)}
+                {timeAgoShort(notif.createdAt || notif.timestamp)}
               </div>
             </div>
             {notif.type === "FOLLOW" || notif.type === "FOLLOW_ACCEPTED" ? (
               <FollowButton
                 username={notif.actorUsername || notif.senderUsername}
                 isFollowing={notif.viewerFollowingActor || false}
+                initialStatus={
+                  notif.viewerFollowStatus ||
+                  (notif.viewerFollowingActor ? "approved" : "none")
+                }
                 size="small"
                 followLabel="Follow back"
               />

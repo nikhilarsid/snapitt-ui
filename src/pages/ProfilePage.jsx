@@ -5,12 +5,13 @@ import { postsApi } from "../api/posts";
 import { useAuth } from "../context/AuthContext";
 import useInfiniteScroll from "../hooks/useInfiniteScroll";
 import ProfileHeader from "../components/Profile/ProfileHeader";
-import PostCard from "../components/Post/PostCard";
-import Modal from "../components/Common/Modal";
+import CommentSection from "../components/Comment/CommentSection";
+import Avatar from "../components/Common/Avatar";
 import PullToRefresh from "../components/Common/PullToRefresh";
 import Loader from "../components/Common/Loader";
 import ErrorMessage from "../components/Common/ErrorMessage";
 import Icon from "../components/Common/Icon";
+import timeAgo from "../utils/timeAgo";
 
 const styles = {
   container: {
@@ -190,6 +191,14 @@ export default function ProfilePage() {
 
   return (
     <PullToRefresh onRefresh={handleRefresh}>
+      <style>{`
+        @media (max-width: 735px) {
+          .post-overlay-content { flex-direction: column !important; max-height: 90vh !important; }
+          .post-overlay-image { max-height: 50vh !important; min-height: 200px !important; flex: 0 0 auto !important; }
+          .post-overlay-details { max-width: 100% !important; min-width: 0 !important; flex: 1 1 auto !important; border-left: none !important; border-top: 1px solid #efefef !important; }
+          .post-overlay-nav { display: none !important; }
+        }
+      `}</style>
       <div>
         <ProfileHeader
           profile={profile}
@@ -272,23 +281,274 @@ export default function ProfilePage() {
         </div>
 
         {selectedPost && (
-          <Modal
-            isOpen
-            onClose={() => setSelectedPost(null)}
-            maxWidth={900}
-            noPadding
+          <div
+            style={{
+              position: "fixed",
+              top: 0,
+              left: 0,
+              right: 0,
+              bottom: 0,
+              background: "rgba(0,0,0,0.65)",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              zIndex: 1000,
+              padding: 20,
+            }}
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setSelectedPost(null);
+            }}
           >
-            <div
+            <button
+              onClick={() => setSelectedPost(null)}
               style={{
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "center",
-                padding: 16,
+                position: "absolute",
+                top: 16,
+                right: 16,
+                background: "none",
+                border: "none",
+                color: "#fff",
+                fontSize: 28,
+                cursor: "pointer",
+                zIndex: 1001,
+                lineHeight: 1,
               }}
             >
-              <PostCard post={selectedPost} onDelete={handleDelete} />
+              ×
+            </button>
+
+            {/* Navigate between posts */}
+            {items.findIndex((p) => p.id === selectedPost.id) > 0 && (
+              <button
+                className="post-overlay-nav"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  const idx = items.findIndex((p) => p.id === selectedPost.id);
+                  setSelectedPost(items[idx - 1]);
+                }}
+                style={{
+                  position: "absolute",
+                  left: 8,
+                  top: "50%",
+                  transform: "translateY(-50%)",
+                  background: "rgba(255,255,255,0.85)",
+                  border: "none",
+                  borderRadius: "50%",
+                  width: 36,
+                  height: 36,
+                  fontSize: 18,
+                  cursor: "pointer",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  zIndex: 1001,
+                  boxShadow: "0 2px 8px rgba(0,0,0,0.15)",
+                }}
+              >
+                ‹
+              </button>
+            )}
+            {items.findIndex((p) => p.id === selectedPost.id) <
+              items.length - 1 && (
+              <button
+                className="post-overlay-nav"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  const idx = items.findIndex((p) => p.id === selectedPost.id);
+                  setSelectedPost(items[idx + 1]);
+                }}
+                style={{
+                  position: "absolute",
+                  right: 8,
+                  top: "50%",
+                  transform: "translateY(-50%)",
+                  background: "rgba(255,255,255,0.85)",
+                  border: "none",
+                  borderRadius: "50%",
+                  width: 36,
+                  height: 36,
+                  fontSize: 18,
+                  cursor: "pointer",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  zIndex: 1001,
+                  boxShadow: "0 2px 8px rgba(0,0,0,0.15)",
+                }}
+              >
+                ›
+              </button>
+            )}
+
+            <div
+              className="post-overlay-content"
+              onClick={(e) => e.stopPropagation()}
+              style={{
+                background: "#fff",
+                borderRadius: 8,
+                overflow: "hidden",
+                display: "flex",
+                maxWidth: 950,
+                maxHeight: "90vh",
+                width: "100%",
+              }}
+            >
+              {/* Left – Image (desktop side-by-side) */}
+              <div
+                className="post-overlay-image"
+                style={{
+                  flex: "1 1 55%",
+                  background: "#000",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  minHeight: 300,
+                  maxHeight: "90vh",
+                }}
+              >
+                <img
+                  src={selectedPost.mediaUrl}
+                  alt={selectedPost.caption || "Post"}
+                  style={{
+                    maxWidth: "100%",
+                    maxHeight: "90vh",
+                    objectFit: "contain",
+                    display: "block",
+                  }}
+                />
+              </div>
+
+              {/* Right – Details panel */}
+              <div
+                className="post-overlay-details"
+                style={{
+                  flex: "1 1 45%",
+                  display: "flex",
+                  flexDirection: "column",
+                  maxWidth: 400,
+                  minWidth: 300,
+                  borderLeft: "1px solid #efefef",
+                }}
+              >
+                {/* Post header */}
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 10,
+                    padding: "14px 16px",
+                    borderBottom: "1px solid #efefef",
+                  }}
+                >
+                  <Link
+                    to={`/profile/${selectedPost.authorUsername}`}
+                    style={{
+                      textDecoration: "none",
+                      color: "inherit",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 10,
+                      flex: 1,
+                    }}
+                    onClick={() => setSelectedPost(null)}
+                  >
+                    <Avatar
+                      src={selectedPost.authorAvatarUrl}
+                      alt={selectedPost.authorUsername}
+                      size={32}
+                    />
+                    <span style={{ fontWeight: 600, fontSize: 14 }}>
+                      {selectedPost.authorUsername}
+                    </span>
+                  </Link>
+                  {selectedPost.canDelete && (
+                    <button
+                      onClick={async () => {
+                        if (window.confirm("Delete this post?")) {
+                          try {
+                            await postsApi.deletePost(selectedPost.id);
+                            handleDelete(selectedPost.id);
+                          } catch {}
+                        }
+                      }}
+                      style={{
+                        background: "none",
+                        border: "none",
+                        cursor: "pointer",
+                        color: "#ed4956",
+                        fontSize: 13,
+                        fontWeight: 600,
+                      }}
+                    >
+                      Delete
+                    </button>
+                  )}
+                </div>
+
+                {/* Caption + Comments area */}
+                <div
+                  style={{
+                    flex: 1,
+                    overflowY: "auto",
+                    padding: "16px",
+                  }}
+                >
+                  {selectedPost.caption && (
+                    <div
+                      style={{
+                        marginBottom: 16,
+                        fontSize: 14,
+                        lineHeight: 1.5,
+                      }}
+                    >
+                      <Link
+                        to={`/profile/${selectedPost.authorUsername}`}
+                        style={{
+                          fontWeight: 600,
+                          marginRight: 6,
+                          textDecoration: "none",
+                          color: "#262626",
+                        }}
+                        onClick={() => setSelectedPost(null)}
+                      >
+                        {selectedPost.authorUsername}
+                      </Link>
+                      {selectedPost.caption}
+                    </div>
+                  )}
+                  <CommentSection postId={selectedPost.id} />
+                </div>
+
+                {/* Like / time footer */}
+                <div
+                  style={{
+                    borderTop: "1px solid #efefef",
+                    padding: "12px 16px",
+                  }}
+                >
+                  <div
+                    style={{
+                      fontWeight: 600,
+                      fontSize: 14,
+                      marginBottom: 4,
+                    }}
+                  >
+                    {(selectedPost.likeCount || 0).toLocaleString()}{" "}
+                    {selectedPost.likeCount === 1 ? "like" : "likes"}
+                  </div>
+                  <div
+                    style={{
+                      color: "#8e8e8e",
+                      fontSize: 11,
+                      letterSpacing: 0.2,
+                    }}
+                  >
+                    {timeAgo(selectedPost.createdAt)}
+                  </div>
+                </div>
+              </div>
             </div>
-          </Modal>
+          </div>
         )}
       </div>
     </PullToRefresh>

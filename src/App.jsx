@@ -5,6 +5,7 @@ import Layout from "./components/Layout/Layout";
 import LoginPage from "./pages/LoginPage";
 import SignupPage from "./pages/SignupPage";
 import ForgotPasswordPage from "./pages/ForgotPasswordPage";
+import SetupProfilePage from "./pages/SetupProfilePage";
 import HomePage from "./pages/HomePage";
 import ProfilePage from "./pages/ProfilePage";
 import NotificationsPage from "./pages/NotificationsPage";
@@ -50,6 +51,14 @@ export default function App() {
           <PublicRoute>
             <ForgotPasswordPage />
           </PublicRoute>
+        }
+      />
+      <Route
+        path="/setup-profile"
+        element={
+          <ProtectedRoute>
+            <SetupProfilePage />
+          </ProtectedRoute>
         }
       />
       <Route

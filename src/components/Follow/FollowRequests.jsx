@@ -41,7 +41,7 @@ const styles = {
     fontWeight: 600,
     cursor: "pointer",
     border: "none",
-    background: "#0095f6",
+    background: "#8b3d55",
     color: "#fff",
   },
   rejectBtn: {
@@ -118,7 +118,8 @@ export default function FollowRequests() {
               {accepted.has(req.username) ? (
                 <FollowButton
                   username={req.username}
-                  isFollowing={false}
+                  isFollowing={req.viewerFollowStatus === "approved"}
+                  initialStatus={req.viewerFollowStatus || "none"}
                   size="small"
                   followLabel="Follow back"
                 />

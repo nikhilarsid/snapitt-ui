@@ -37,7 +37,7 @@ export function AuthProvider({ children }) {
 
   const signup = async (credentials) => {
     const data = await authApi.signup(credentials);
-    await fetchUser();
+    // Don't auto-fetch user here — let SignupForm handle navigation first
     return data;
   };
 
