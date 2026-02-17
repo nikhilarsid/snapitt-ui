@@ -122,7 +122,7 @@ export default function HomePage() {
         ) : items.length === 0 && visibleInjected.length === 0 ? (
           <div style={styles.welcome}>
             <div style={styles.welcomeTitle}>
-              Welcome to Snappit, {user?.name || user?.username}!
+              Welcome to Engati Socials, {user?.name || user?.username}!
             </div>
             <p style={styles.welcomeText}>
               Follow people to see their posts and stories in your feed.

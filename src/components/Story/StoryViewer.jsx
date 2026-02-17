@@ -89,12 +89,19 @@ const styles = {
     flex: 1,
     height: 3,
     borderRadius: 2,
-    background: done
-      ? "rgba(255,255,255,0.9)"
-      : active
-        ? "rgba(255,255,255,0.7)"
-        : "rgba(255,255,255,0.3)",
+    background: "rgba(255,255,255,0.3)",
     overflow: "hidden",
+    position: "relative",
+  }),
+  progressFill: (active, done) => ({
+    position: "absolute",
+    top: 0,
+    left: 0,
+    height: "100%",
+    borderRadius: 2,
+    background: "rgba(255,255,255,0.9)",
+    width: done ? "100%" : active ? "100%" : "0%",
+    animation: active ? "storyProgress 5s linear forwards" : "none",
   }),
   navArea: {
     position: "absolute",
@@ -201,7 +208,7 @@ export default function StoryViewer() {
                     padding: "10px 24px",
                     borderRadius: 8,
                     border: "none",
-                    background: "#8b3d55",
+                    background: "#ae1536",
                     color: "#fff",
                     fontSize: 14,
                     fontWeight: 600,
@@ -237,6 +244,12 @@ export default function StoryViewer() {
         )
       ) : (
         <div style={styles.container}>
+          <style>{`
+            @keyframes storyProgress {
+              from { width: 0%; }
+              to { width: 100%; }
+            }
+          `}</style>
           <div style={styles.progressBar}>
             {stories.map((_, i) => (
               <div
@@ -245,7 +258,15 @@ export default function StoryViewer() {
                   i === currentIndex,
                   i < currentIndex,
                 )}
-              />
+              >
+                <div
+                  key={`fill-${i}-${currentIndex}`}
+                  style={styles.progressFill(
+                    i === currentIndex,
+                    i < currentIndex,
+                  )}
+                />
+              </div>
             ))}
           </div>
 
@@ -267,7 +288,18 @@ export default function StoryViewer() {
             </button>
           </div>
 
-          <img src={current?.mediaUrl} alt="Story" style={styles.image} />
+          {/\.(mp4|webm|mov|ogg)($|\?)/i.test(current?.mediaUrl) ? (
+            <video
+              key={current?.id}
+              src={current?.mediaUrl}
+              style={styles.image}
+              autoPlay
+              playsInline
+              muted
+            />
+          ) : (
+            <img src={current?.mediaUrl} alt="Story" style={styles.image} />
+          )}
 
           <div style={{ ...styles.navArea, left: 0 }} onClick={goPrev} />
           <div style={{ ...styles.navArea, right: 0 }} onClick={goNext} />

@@ -30,8 +30,8 @@ const styles = {
     color: "#333",
   },
   inputFocused: {
-    borderColor: "#8b3d55",
-    boxShadow: "0 0 0 3px rgba(139, 61, 85, 0.1)",
+    borderColor: "#ae1536",
+    boxShadow: "0 0 0 3px rgba(174, 21, 54, 0.1)",
   },
   inputError: {
     borderColor: "#e74c3c",
@@ -49,7 +49,7 @@ const styles = {
     background: "none",
     border: "none",
     cursor: "pointer",
-    color: "#8b3d55",
+    color: "#ae1536",
     fontSize: 13,
     fontWeight: 600,
     padding: 0,

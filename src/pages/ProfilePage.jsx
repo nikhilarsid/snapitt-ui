@@ -51,7 +51,6 @@ const styles = {
     position: "relative",
     paddingBottom: "100%",
     overflow: "hidden",
-    cursor: "pointer",
     background: "#efefef",
   },
   gridImage: {
@@ -124,6 +123,8 @@ export default function ProfilePage() {
   const [profileError, setProfileError] = useState(null);
   const [selectedPost, setSelectedPost] = useState(null);
   const [accessDenied, setAccessDenied] = useState(false);
+  const [overlayLiked, setOverlayLiked] = useState(false);
+  const [overlayLikeCount, setOverlayLikeCount] = useState(0);
 
   const isOwnProfile = user?.username === username;
 
@@ -179,6 +180,51 @@ export default function ProfilePage() {
     setSelectedPost(null);
   };
 
+  const openPost = (post) => {
+    setSelectedPost(post);
+    setOverlayLiked(post.likedByViewer || false);
+    setOverlayLikeCount(post.likeCount || 0);
+  };
+
+  const handleOverlayLike = async () => {
+    if (!selectedPost) return;
+    const wasLiked = overlayLiked;
+    setOverlayLiked(!wasLiked);
+    setOverlayLikeCount((c) => (wasLiked ? Math.max(0, c - 1) : c + 1));
+    try {
+      if (wasLiked) {
+        await postsApi.unlikePost(selectedPost.id);
+      } else {
+        await postsApi.likePost(selectedPost.id);
+      }
+      // Sync back to grid item
+      setItems((prev) =>
+        prev.map((p) =>
+          p.id === selectedPost.id
+            ? {
+                ...p,
+                likedByViewer: !wasLiked,
+                likeCount: wasLiked
+                  ? Math.max(0, (p.likeCount || 0) - 1)
+                  : (p.likeCount || 0) + 1,
+              }
+            : p,
+        ),
+      );
+    } catch (err) {
+      if (err.code === "ALREADY_LIKED") {
+        setOverlayLiked(true);
+        if (!wasLiked) setOverlayLikeCount((c) => Math.max(0, c - 1));
+      } else if (err.code === "NOT_LIKED") {
+        setOverlayLiked(false);
+        if (wasLiked) setOverlayLikeCount((c) => c + 1);
+      } else {
+        setOverlayLiked(wasLiked);
+        setOverlayLikeCount((c) => (wasLiked ? c + 1 : Math.max(0, c - 1)));
+      }
+    }
+  };
+
   if (profileLoading) return <Loader />;
   if (profileError)
     return <ErrorMessage message={profileError} onRetry={loadProfile} />;
@@ -193,9 +239,10 @@ export default function ProfilePage() {
     <PullToRefresh onRefresh={handleRefresh}>
       <style>{`
         @media (max-width: 735px) {
-          .post-overlay-content { flex-direction: column !important; max-height: 90vh !important; }
-          .post-overlay-image { max-height: 50vh !important; min-height: 200px !important; flex: 0 0 auto !important; }
-          .post-overlay-details { max-width: 100% !important; min-width: 0 !important; flex: 1 1 auto !important; border-left: none !important; border-top: 1px solid #efefef !important; }
+          .post-overlay-content { flex-direction: column !important; max-height: 90vh !important; overflow-y: auto !important; }
+          .post-overlay-image { max-height: 45vh !important; min-height: 180px !important; flex: 0 0 auto !important; overflow: hidden !important; }
+          .post-overlay-image img { width: 100% !important; height: 100% !important; object-fit: contain !important; max-height: 45vh !important; }
+          .post-overlay-details { max-width: 100% !important; min-width: 0 !important; flex: 1 1 auto !important; border-left: none !important; border-top: 1px solid #efefef !important; overflow-y: auto !important; }
           .post-overlay-nav { display: none !important; }
         }
       `}</style>
@@ -244,7 +291,7 @@ export default function ProfilePage() {
                   key={post.id || i}
                   ref={i === items.length - 1 ? lastElementRef : null}
                   style={styles.gridItem}
-                  onClick={() => setSelectedPost(post)}
+                  onClick={() => openPost(post)}
                   onMouseEnter={(e) => {
                     const overlay =
                       e.currentTarget.querySelector("[data-overlay]");
@@ -324,7 +371,7 @@ export default function ProfilePage() {
                 onClick={(e) => {
                   e.stopPropagation();
                   const idx = items.findIndex((p) => p.id === selectedPost.id);
-                  setSelectedPost(items[idx - 1]);
+                  openPost(items[idx - 1]);
                 }}
                 style={{
                   position: "absolute",
@@ -355,7 +402,7 @@ export default function ProfilePage() {
                 onClick={(e) => {
                   e.stopPropagation();
                   const idx = items.findIndex((p) => p.id === selectedPost.id);
-                  setSelectedPost(items[idx + 1]);
+                  openPost(items[idx + 1]);
                 }}
                 style={{
                   position: "absolute",
@@ -519,13 +566,60 @@ export default function ProfilePage() {
                   <CommentSection postId={selectedPost.id} />
                 </div>
 
-                {/* Like / time footer */}
+                {/* Like actions + time footer */}
                 <div
                   style={{
                     borderTop: "1px solid #efefef",
-                    padding: "12px 16px",
+                    padding: "8px 16px 12px",
                   }}
                 >
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 12,
+                      marginBottom: 8,
+                    }}
+                  >
+                    <button
+                      onClick={handleOverlayLike}
+                      style={{
+                        background: "none",
+                        border: "none",
+                        cursor: "pointer",
+                        padding: 4,
+                        display: "flex",
+                        alignItems: "center",
+                        transition: "transform 0.15s ease",
+                      }}
+                      onMouseDown={(e) => {
+                        e.currentTarget.style.transform = "scale(0.85)";
+                      }}
+                      onMouseUp={(e) => {
+                        e.currentTarget.style.transform = "scale(1)";
+                      }}
+                    >
+                      <Icon
+                        name={overlayLiked ? "heartFilled" : "heart"}
+                        size={24}
+                      />
+                    </button>
+                    <button
+                      style={{
+                        background: "none",
+                        border: "none",
+                        cursor: "pointer",
+                        padding: 4,
+                        display: "flex",
+                        alignItems: "center",
+                      }}
+                      onClick={() => {
+                        /* comment section is already visible above */
+                      }}
+                    >
+                      <Icon name="comment" size={24} />
+                    </button>
+                  </div>
                   <div
                     style={{
                       fontWeight: 600,
@@ -533,8 +627,8 @@ export default function ProfilePage() {
                       marginBottom: 4,
                     }}
                   >
-                    {(selectedPost.likeCount || 0).toLocaleString()}{" "}
-                    {selectedPost.likeCount === 1 ? "like" : "likes"}
+                    {overlayLikeCount.toLocaleString()}{" "}
+                    {overlayLikeCount === 1 ? "like" : "likes"}
                   </div>
                   <div
                     style={{

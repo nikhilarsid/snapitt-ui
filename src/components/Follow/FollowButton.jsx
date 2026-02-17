@@ -10,7 +10,7 @@ const baseFollow = {
   fontWeight: 600,
   cursor: "pointer",
   border: "none",
-  background: "#8b3d55",
+  background: "#ae1536",
   color: "#fff",
   transition: "background 0.2s",
   whiteSpace: "nowrap",

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { feedApi } from "../../api/feed";
 import { storiesApi } from "../../api/stories";
@@ -44,7 +44,7 @@ const styles = {
     position: "absolute",
     bottom: 0,
     right: 0,
-    background: "#8b3d55",
+    background: "#ae1536",
     color: "#fff",
     width: 18,
     height: 18,
@@ -68,6 +68,10 @@ export default function StoryBar() {
 
   useEffect(() => {
     loadStories();
+
+    const handler = () => loadStories();
+    window.addEventListener("snappit:story-created", handler);
+    return () => window.removeEventListener("snappit:story-created", handler);
   }, []);
 
   const loadStories = async () => {
@@ -75,9 +79,19 @@ export default function StoryBar() {
       const res = await feedApi.getStoryFeed(20);
       const storyList = res?.data || [];
       setStories(storyList);
-      setHasOwnStory(
-        storyList.some((s) => s.creatorUsername === user?.username),
+
+      // Check story_feed first, then fallback to direct API check
+      let ownInFeed = storyList.some(
+        (s) => s.creatorUsername === user?.username,
       );
+      if (!ownInFeed && user?.username) {
+        try {
+          const myStories = await storiesApi.getMyStories(1);
+          const myList = myStories?.data || [];
+          ownInFeed = myList.length > 0;
+        } catch {}
+      }
+      setHasOwnStory(ownInFeed);
     } catch {}
   };
 

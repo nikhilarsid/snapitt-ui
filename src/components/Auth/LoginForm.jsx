@@ -18,7 +18,7 @@ const styles = {
     background: "#fff",
     borderRadius: 16,
     padding: "40px 36px",
-    boxShadow: "0 4px 24px rgba(139, 61, 85, 0.08)",
+    boxShadow: "0 4px 24px rgba(174, 21, 54, 0.08)",
     display: "flex",
     flexDirection: "column",
     alignItems: "center",
@@ -27,7 +27,7 @@ const styles = {
   logo: {
     fontSize: 36,
     fontWeight: 800,
-    color: "#8b3d55",
+    color: "#ae1536",
     letterSpacing: -1,
     marginBottom: 4,
     fontFamily: "'Segoe UI', system-ui, sans-serif",
@@ -49,7 +49,7 @@ const styles = {
     padding: "12px",
     border: "none",
     borderRadius: 10,
-    background: "#8b3d55",
+    background: "#ae1536",
     color: "#fff",
     fontSize: 15,
     fontWeight: 600,
@@ -62,13 +62,13 @@ const styles = {
     cursor: "default",
   },
   link: {
-    color: "#8b3d55",
+    color: "#ae1536",
     fontWeight: 600,
     fontSize: 14,
     textDecoration: "none",
   },
   forgotLink: {
-    color: "#8b3d55",
+    color: "#ae1536",
     fontSize: 13,
     textAlign: "center",
     textDecoration: "none",
@@ -81,7 +81,7 @@ const styles = {
     textAlign: "center",
     fontSize: 14,
     color: "#666",
-    boxShadow: "0 2px 12px rgba(139, 61, 85, 0.05)",
+    boxShadow: "0 2px 12px rgba(174, 21, 54, 0.05)",
   },
 };
 
@@ -90,6 +90,7 @@ export default function LoginForm() {
   const [form, setForm] = useState({ usernameOrEmail: "", password: "" });
   const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(false);
+  const [formError, setFormError] = useState("");
 
   const isValid = form.usernameOrEmail.trim() && form.password.trim();
 
@@ -107,12 +108,27 @@ export default function LoginForm() {
     }
 
     setErrors({});
+    setFormError("");
     setLoading(true);
     try {
       await login(form);
       toast.success("Welcome back!");
     } catch (err) {
-      toast.error(err.message || "Login failed");
+      const msg = err.message || "Login failed";
+      if (
+        err.code === "INVALID_CREDENTIALS" ||
+        msg.toLowerCase().includes("credentials") ||
+        msg.toLowerCase().includes("password")
+      ) {
+        setFormError(msg);
+      } else if (
+        msg.toLowerCase().includes("not found") ||
+        msg.toLowerCase().includes("user")
+      ) {
+        setErrors({ usernameOrEmail: msg });
+      } else {
+        setFormError(msg);
+      }
     } finally {
       setLoading(false);
     }
@@ -120,6 +136,7 @@ export default function LoginForm() {
 
   const updateField = (field, value) => {
     setForm({ ...form, [field]: value });
+    if (formError) setFormError("");
     if (errors[field]) {
       const newErrors = { ...errors };
       delete newErrors[field];
@@ -130,7 +147,11 @@ export default function LoginForm() {
   return (
     <div style={styles.container}>
       <div style={styles.card}>
-        <h1 style={styles.logo}>Snappit</h1>
+        <img
+          src="/logo.png"
+          alt="Logo"
+          style={{ height: 44, marginBottom: 4 }}
+        />
         <p style={styles.subtitle}>Sign in to your account</p>
 
         <form style={styles.form} onSubmit={handleSubmit}>
@@ -152,6 +173,21 @@ export default function LoginForm() {
             error={errors.password}
             autoComplete="current-password"
           />
+          {formError && (
+            <div
+              style={{
+                color: "#ed4956",
+                fontSize: 13,
+                textAlign: "center",
+                padding: "8px 12px",
+                background: "#fef0f0",
+                borderRadius: 8,
+                marginTop: -4,
+              }}
+            >
+              {formError}
+            </div>
+          )}
           <button
             type="submit"
             style={{
@@ -160,10 +196,10 @@ export default function LoginForm() {
             }}
             disabled={!isValid || loading}
             onMouseEnter={(e) => {
-              if (isValid && !loading) e.target.style.background = "#7a3349";
+              if (isValid && !loading) e.target.style.background = "#8c1029";
             }}
             onMouseLeave={(e) => {
-              e.target.style.background = "#8b3d55";
+              e.target.style.background = "#ae1536";
             }}
           >
             {loading ? "Signing in..." : "Sign In"}

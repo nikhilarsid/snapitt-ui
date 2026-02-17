@@ -22,7 +22,7 @@ const styles = {
   logo: {
     fontSize: 22,
     fontWeight: 800,
-    color: "#8b3d55",
+    color: "#ae1536",
     letterSpacing: -0.5,
     fontFamily: "'Segoe UI', system-ui, sans-serif",
     cursor: "pointer",
@@ -51,8 +51,8 @@ export default function MobileHeader() {
   return (
     <>
       <header style={styles.header}>
-        <div style={styles.logo} onClick={() => navigate("/")}>
-          Snappit
+        <div style={{ cursor: "pointer" }} onClick={() => navigate("/")}>
+          <img src="/logo.png" alt="Logo" style={{ height: 28 }} />
         </div>
         <button
           style={styles.iconBtn}

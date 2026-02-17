@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from "react";
-import { NavLink, useNavigate, useLocation } from "react-router-dom";
+import React, { useState } from "react";
+import { NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
-import { notificationsApi } from "../../api/notifications";
+import { useNotifications } from "../../context/NotificationContext";
 import Icon from "../Common/Icon";
 import Avatar from "../Common/Avatar";
 import CreatePost from "../Post/CreatePost";
@@ -32,7 +32,7 @@ const styles = {
   logoText: {
     fontSize: 24,
     fontWeight: 800,
-    color: "#8b3d55",
+    color: "#ae1536",
     letterSpacing: -0.5,
     fontFamily: "'Segoe UI', system-ui, sans-serif",
     cursor: "pointer",
@@ -50,11 +50,11 @@ const styles = {
     padding: "8px 16px",
     borderRadius: 10,
     cursor: "pointer",
-    background: active ? "rgba(139, 61, 85, 0.08)" : "transparent",
+    background: active ? "rgba(174, 21, 54, 0.08)" : "transparent",
     border: "none",
     fontSize: 14,
     fontWeight: active ? 600 : 400,
-    color: active ? "#8b3d55" : "#555",
+    color: active ? "#ae1536" : "#555",
     transition: "all 0.15s ease",
     textDecoration: "none",
     whiteSpace: "nowrap",
@@ -74,7 +74,7 @@ const styles = {
     padding: "8px 16px",
     borderRadius: 10,
     border: "none",
-    background: "#8b3d55",
+    background: "#ae1536",
     color: "#fff",
     fontSize: 14,
     fontWeight: 600,
@@ -126,33 +126,12 @@ const styles = {
 export default function Sidebar() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
-  const location = useLocation();
   const [hoveredItem, setHoveredItem] = useState(null);
   const [showCreateMenu, setShowCreateMenu] = useState(false);
   const [showCreatePost, setShowCreatePost] = useState(false);
   const [showCreateStory, setShowCreateStory] = useState(false);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
-  const [unseenCount, setUnseenCount] = useState(0);
-
-  useEffect(() => {
-    const fetchCount = async () => {
-      try {
-        const res = await notificationsApi.getUnseenCount();
-        setUnseenCount(res?.count || 0);
-      } catch {}
-    };
-    fetchCount();
-    const interval = setInterval(fetchCount, 30000);
-    return () => clearInterval(interval);
-  }, []);
-
-  // Mark notifications as seen and clear badge when on notifications page
-  useEffect(() => {
-    if (location.pathname === "/notifications") {
-      setUnseenCount(0);
-      notificationsApi.markAllSeen().catch(() => {});
-    }
-  }, [location.pathname]);
+  const { unseenCount } = useNotifications();
 
   const navItems = [
     { to: "/", icon: "home", iconActive: "homeFilled", label: "Feed" },
@@ -175,8 +154,15 @@ export default function Sidebar() {
     <>
       <nav style={styles.navbar}>
         <div style={styles.logoSection}>
-          <NavLink to="/" style={styles.logoText}>
-            Snappit
+          <NavLink
+            to="/"
+            style={{
+              display: "flex",
+              alignItems: "center",
+              textDecoration: "none",
+            }}
+          >
+            <img src="/logo.png" alt="Logo" style={{ height: 32 }} />
           </NavLink>
         </div>
 
@@ -204,7 +190,7 @@ export default function Sidebar() {
                       size={24}
                       style={
                         isActive
-                          ? { border: "2px solid #8b3d55", borderRadius: "50%" }
+                          ? { border: "2px solid #ae1536", borderRadius: "50%" }
                           : {}
                       }
                     />
@@ -247,10 +233,10 @@ export default function Sidebar() {
               style={styles.createBtn}
               onClick={() => setShowCreateMenu(!showCreateMenu)}
               onMouseEnter={(e) => {
-                e.target.style.background = "#7a3349";
+                e.target.style.background = "#8c1029";
               }}
               onMouseLeave={(e) => {
-                e.target.style.background = "#8b3d55";
+                e.target.style.background = "#ae1536";
               }}
             >
               <Icon name="plus" size={18} style={{ color: "#fff" }} />

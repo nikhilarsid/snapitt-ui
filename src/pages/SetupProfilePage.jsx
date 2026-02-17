@@ -11,7 +11,7 @@ const styles = {
     alignItems: "center",
     justifyContent: "center",
     minHeight: "100vh",
-    background: "linear-gradient(135deg, #fdf6f0 0%, #f5ede8 100%)",
+    background: "#fff",
     padding: 20,
   },
   card: {
@@ -20,7 +20,7 @@ const styles = {
     padding: "40px 36px",
     maxWidth: 420,
     width: "100%",
-    boxShadow: "0 4px 24px rgba(139, 61, 85, 0.08)",
+    boxShadow: "0 4px 24px rgba(174, 21, 54, 0.08)",
     display: "flex",
     flexDirection: "column",
     alignItems: "center",
@@ -29,7 +29,7 @@ const styles = {
   logo: {
     fontSize: 32,
     fontWeight: 800,
-    color: "#8b3d55",
+    color: "#ae1536",
     letterSpacing: -1,
     fontFamily: "'Segoe UI', system-ui, sans-serif",
   },
@@ -48,7 +48,7 @@ const styles = {
   },
   uploadBtn: {
     padding: "8px 20px",
-    background: "#8b3d55",
+    background: "#ae1536",
     color: "#fff",
     border: "none",
     borderRadius: 8,
@@ -80,7 +80,7 @@ const styles = {
     padding: "12px",
     border: "none",
     borderRadius: 10,
-    background: "#8b3d55",
+    background: "#ae1536",
     color: "#fff",
     fontSize: 15,
     fontWeight: 600,
@@ -164,7 +164,7 @@ export default function SetupProfilePage() {
   return (
     <div style={styles.page}>
       <div style={styles.card}>
-        <h1 style={styles.logo}>Snappit</h1>
+        <img src="/logo.png" alt="Logo" style={{ height: 40 }} />
         <p style={styles.subtitle}>
           Welcome, {user?.name || user?.username}! Set up your profile so people
           can find you.

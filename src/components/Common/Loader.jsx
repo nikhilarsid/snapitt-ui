@@ -19,7 +19,7 @@ const styles = {
     width: 36,
     height: 36,
     border: "3px solid #efefef",
-    borderTopColor: "#8b3d55",
+    borderTopColor: "#ae1536",
     borderRadius: "50%",
     animation: "spin 0.8s linear infinite",
   },

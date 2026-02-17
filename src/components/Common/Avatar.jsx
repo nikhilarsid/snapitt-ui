@@ -25,7 +25,7 @@ const styles = {
     userSelect: "none",
   }),
   storyRing: {
-    background: "linear-gradient(45deg, #e6436d, #c92b55, #8b3d55)",
+    background: "linear-gradient(45deg, #e6436d, #c92b55, #ae1536)",
     padding: 3,
     borderRadius: "50%",
   },

@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from "react";
-import { NavLink, useLocation } from "react-router-dom";
+import React, { useState } from "react";
+import { NavLink } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
-import { notificationsApi } from "../../api/notifications";
+import { useNotifications } from "../../context/NotificationContext";
 import Icon from "../Common/Icon";
 import Avatar from "../Common/Avatar";
 import CreatePost from "../Post/CreatePost";
@@ -27,7 +27,7 @@ const styles = {
     alignItems: "center",
     justifyContent: "center",
     padding: 8,
-    color: active ? "#8b3d55" : "#8e8e8e",
+    color: active ? "#ae1536" : "#8e8e8e",
     background: "none",
     border: "none",
     cursor: "pointer",
@@ -63,30 +63,10 @@ const styles = {
 
 export default function MobileNav() {
   const { user } = useAuth();
-  const location = useLocation();
   const [showCreateMenu, setShowCreateMenu] = useState(false);
   const [showCreatePost, setShowCreatePost] = useState(false);
   const [showCreateStory, setShowCreateStory] = useState(false);
-  const [unseenCount, setUnseenCount] = useState(0);
-
-  useEffect(() => {
-    const fetchCount = async () => {
-      try {
-        const res = await notificationsApi.getUnseenCount();
-        setUnseenCount(res?.count || 0);
-      } catch {}
-    };
-    fetchCount();
-    const interval = setInterval(fetchCount, 30000);
-    return () => clearInterval(interval);
-  }, []);
-
-  useEffect(() => {
-    if (location.pathname === "/notifications") {
-      setUnseenCount(0);
-      notificationsApi.markAllSeen().catch(() => {});
-    }
-  }, [location.pathname]);
+  const { unseenCount } = useNotifications();
 
   const items = [
     { to: "/", icon: "home", iconActive: "homeFilled" },
@@ -120,7 +100,7 @@ export default function MobileNav() {
                       src={user?.avatarUrl}
                       alt={user?.username}
                       size={28}
-                      style={isActive ? { border: "2px solid #8b3d55" } : {}}
+                      style={isActive ? { border: "2px solid #ae1536" } : {}}
                     />
                   ) : (
                     <span style={{ position: "relative", display: "flex" }}>

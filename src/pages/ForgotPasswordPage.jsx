@@ -7,7 +7,7 @@ const styles = {
     alignItems: "center",
     justifyContent: "center",
     minHeight: "100vh",
-    background: "linear-gradient(135deg, #fdf6f0 0%, #f5ede8 100%)",
+    background: "#fff",
     padding: 20,
   },
 };

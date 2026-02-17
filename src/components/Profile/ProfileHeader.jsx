@@ -47,6 +47,13 @@ const styles = {
   },
   stat: {
     fontSize: 16,
+    background: "none",
+    border: "none",
+    padding: 0,
+    color: "#262626",
+  },
+  statClickable: {
+    fontSize: 16,
     cursor: "pointer",
     background: "none",
     border: "none",
@@ -110,6 +117,16 @@ const styles = {
     textAlign: "center",
   },
   mobileStat: {
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "center",
+    fontSize: 14,
+    background: "none",
+    border: "none",
+    padding: 0,
+    color: "#262626",
+  },
+  mobileStatClickable: {
     display: "flex",
     flexDirection: "column",
     alignItems: "center",
@@ -236,21 +253,21 @@ export default function ProfileHeader({
                   <h2 style={styles.mobileUsername}>{profile.username}</h2>
                 </div>
                 <div style={styles.mobileStatsRow}>
-                  <button style={styles.mobileStat}>
+                  <div style={styles.mobileStat}>
                     <span style={styles.mobileStatNum}>
                       {profile.postCount || 0}
                     </span>
                     posts
-                  </button>
+                  </div>
                   <button
-                    style={styles.mobileStat}
+                    style={styles.mobileStatClickable}
                     onClick={() => setShowFollowers(true)}
                   >
                     <span style={styles.mobileStatNum}>{followersCount}</span>
                     followers
                   </button>
                   <button
-                    style={styles.mobileStat}
+                    style={styles.mobileStatClickable}
                     onClick={() => setShowFollowing(true)}
                   >
                     <span style={styles.mobileStatNum}>{followingCount}</span>
@@ -320,18 +337,18 @@ export default function ProfileHeader({
               </div>
 
               <div style={styles.statsRow}>
-                <button style={styles.stat}>
+                <span style={styles.stat}>
                   <span style={styles.statNum}>{profile.postCount || 0}</span>{" "}
                   posts
-                </button>
+                </span>
                 <button
-                  style={styles.stat}
+                  style={styles.statClickable}
                   onClick={() => setShowFollowers(true)}
                 >
                   <span style={styles.statNum}>{followersCount}</span> followers
                 </button>
                 <button
-                  style={styles.stat}
+                  style={styles.statClickable}
                   onClick={() => setShowFollowing(true)}
                 >
                   <span style={styles.statNum}>{followingCount}</span> following

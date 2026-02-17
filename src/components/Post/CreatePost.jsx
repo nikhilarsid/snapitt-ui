@@ -3,6 +3,7 @@ import { postsApi } from "../../api/posts";
 import { uploadApi } from "../../api/upload";
 import Modal from "../Common/Modal";
 import Icon from "../Common/Icon";
+import CameraCapture from "../Common/CameraCapture";
 
 const styles = {
   form: {
@@ -45,7 +46,7 @@ const styles = {
   },
   button: {
     padding: "10px 20px",
-    background: "#8b3d55",
+    background: "#ae1536",
     color: "#fff",
     border: "none",
     borderRadius: 8,
@@ -99,17 +100,18 @@ export default function CreatePost({ onClose, onCreated }) {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [showUrlInput, setShowUrlInput] = useState(false);
+  const [showCamera, setShowCamera] = useState(false);
   const fileInputRef = useRef(null);
 
   const handleFileSelect = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (!file.type.startsWith("image/")) {
-      setError("Please select an image file");
+    if (!file.type.startsWith("image/") && !file.type.startsWith("video/")) {
+      setError("Please select an image or video file");
       return;
     }
-    if (file.size > 10 * 1024 * 1024) {
-      setError("File must be less than 10MB");
+    if (file.size > 50 * 1024 * 1024) {
+      setError("File must be less than 50MB");
       return;
     }
     setError("");
@@ -164,7 +166,7 @@ export default function CreatePost({ onClose, onCreated }) {
             <input
               ref={fileInputRef}
               type="file"
-              accept="image/*"
+              accept="image/*,video/*"
               style={{ display: "none" }}
               onChange={handleFileSelect}
             />
@@ -172,16 +174,16 @@ export default function CreatePost({ onClose, onCreated }) {
               style={styles.uploadArea}
               onClick={() => fileInputRef.current?.click()}
               onMouseEnter={(e) => {
-                e.currentTarget.style.borderColor = "#8b3d55";
+                e.currentTarget.style.borderColor = "#ae1536";
               }}
               onMouseLeave={(e) => {
                 e.currentTarget.style.borderColor = "#d4a0b0";
               }}
             >
               <Icon name="image" size={48} />
-              <span style={{ fontWeight: 500 }}>Choose from gallery</span>
+              <span style={{ fontWeight: 500 }}>Choose photo or video</span>
               <span style={{ fontSize: 12, color: "#aaa" }}>
-                or drag & drop an image
+                or drag & drop a file
               </span>
             </div>
             <div style={styles.orDivider}>
@@ -193,8 +195,24 @@ export default function CreatePost({ onClose, onCreated }) {
               style={{
                 ...styles.button,
                 background: "transparent",
-                color: "#8b3d55",
-                border: "1px solid #8b3d55",
+                color: "#ae1536",
+                border: "1px solid #ae1536",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: 8,
+                width: "100%",
+              }}
+              onClick={() => setShowCamera(true)}
+            >
+              <Icon name="camera" size={18} /> Take a photo
+            </button>
+            <button
+              style={{
+                ...styles.button,
+                background: "transparent",
+                color: "#ae1536",
+                border: "1px solid #ae1536",
               }}
               onClick={() => setShowUrlInput(true)}
             >
@@ -224,7 +242,7 @@ export default function CreatePost({ onClose, onCreated }) {
               style={{
                 background: "none",
                 border: "none",
-                color: "#8b3d55",
+                color: "#ae1536",
                 fontSize: 13,
                 cursor: "pointer",
                 padding: 4,
@@ -239,14 +257,26 @@ export default function CreatePost({ onClose, onCreated }) {
           </>
         ) : (
           <>
-            {displayPreview && (
-              <img src={displayPreview} alt="Preview" style={styles.preview} />
-            )}
+            {displayPreview &&
+              (selectedFile?.type?.startsWith("video/") ? (
+                <video
+                  src={displayPreview}
+                  style={styles.preview}
+                  controls
+                  muted
+                />
+              ) : (
+                <img
+                  src={displayPreview}
+                  alt="Preview"
+                  style={styles.preview}
+                />
+              ))}
             <button
               style={{
                 background: "none",
                 border: "none",
-                color: "#8b3d55",
+                color: "#ae1536",
                 fontSize: 13,
                 cursor: "pointer",
                 padding: 4,
@@ -285,6 +315,18 @@ export default function CreatePost({ onClose, onCreated }) {
           {loading ? "Uploading..." : "Share"}
         </button>
       </div>
+
+      {showCamera && (
+        <CameraCapture
+          onCapture={(file, preview) => {
+            setSelectedFile(file);
+            setPreviewUrl(preview);
+            setError("");
+            setShowCamera(false);
+          }}
+          onClose={() => setShowCamera(false)}
+        />
+      )}
     </Modal>
   );
 }

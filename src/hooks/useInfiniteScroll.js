@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 
-export default function useInfiniteScroll(fetchFn, deps = []) {
+export default function useInfiniteScroll(fetchFn, deps = [], options = {}) {
+  const { enabled = true } = options;
   const [items, setItems] = useState([]);
   const [cursor, setCursor] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -60,8 +61,8 @@ export default function useInfiniteScroll(fetchFn, deps = []) {
   }, [fetchFn, reset]);
 
   useEffect(() => {
-    refresh();
-  }, deps);
+    if (enabled) refresh();
+  }, [...deps, enabled]);
 
   const lastElementRef = useCallback(
     (node) => {

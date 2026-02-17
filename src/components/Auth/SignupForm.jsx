@@ -23,7 +23,7 @@ const styles = {
     background: "#fff",
     borderRadius: 16,
     padding: "40px 36px",
-    boxShadow: "0 4px 24px rgba(139, 61, 85, 0.08)",
+    boxShadow: "0 4px 24px rgba(174, 21, 54, 0.08)",
     display: "flex",
     flexDirection: "column",
     alignItems: "center",
@@ -32,7 +32,7 @@ const styles = {
   logo: {
     fontSize: 36,
     fontWeight: 800,
-    color: "#8b3d55",
+    color: "#ae1536",
     letterSpacing: -1,
     marginBottom: 0,
     fontFamily: "'Segoe UI', system-ui, sans-serif",
@@ -55,7 +55,7 @@ const styles = {
     padding: "12px",
     border: "none",
     borderRadius: 10,
-    background: "#8b3d55",
+    background: "#ae1536",
     color: "#fff",
     fontSize: 15,
     fontWeight: 600,
@@ -68,7 +68,7 @@ const styles = {
     cursor: "default",
   },
   link: {
-    color: "#8b3d55",
+    color: "#ae1536",
     fontWeight: 600,
     fontSize: 14,
     textDecoration: "none",
@@ -80,7 +80,7 @@ const styles = {
     textAlign: "center",
     fontSize: 14,
     color: "#666",
-    boxShadow: "0 2px 12px rgba(139, 61, 85, 0.05)",
+    boxShadow: "0 2px 12px rgba(174, 21, 54, 0.05)",
   },
   hint: {
     fontSize: 11,
@@ -101,6 +101,7 @@ export default function SignupForm() {
   });
   const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(false);
+  const [formError, setFormError] = useState("");
 
   const validate = () => {
     const e = {};
@@ -124,15 +125,31 @@ export default function SignupForm() {
     if (Object.keys(fieldErrors).length > 0) return;
 
     setLoading(true);
+    setFormError("");
     try {
       await signup(form);
       toast.success("Account created successfully!");
-      // Navigate to setup-profile BEFORE fetching user,
-      // so PublicRoute doesn't redirect to / first
       navigate("/setup-profile", { replace: true });
       await refreshUser();
     } catch (err) {
-      toast.error(err.message || "Signup failed");
+      const msg = err.message || "Signup failed";
+      if (
+        msg.toLowerCase().includes("email") &&
+        (msg.toLowerCase().includes("exists") ||
+          msg.toLowerCase().includes("taken") ||
+          msg.toLowerCase().includes("already"))
+      ) {
+        setErrors((prev) => ({ ...prev, email: msg }));
+      } else if (
+        msg.toLowerCase().includes("username") &&
+        (msg.toLowerCase().includes("exists") ||
+          msg.toLowerCase().includes("taken") ||
+          msg.toLowerCase().includes("already"))
+      ) {
+        setErrors((prev) => ({ ...prev, username: msg }));
+      } else {
+        setFormError(msg);
+      }
     } finally {
       setLoading(false);
     }
@@ -140,6 +157,7 @@ export default function SignupForm() {
 
   const updateField = (field, value) => {
     setForm({ ...form, [field]: value });
+    if (formError) setFormError("");
     if (errors[field]) {
       const newErrors = { ...errors };
       delete newErrors[field];
@@ -150,7 +168,11 @@ export default function SignupForm() {
   return (
     <div style={styles.container}>
       <div style={styles.card}>
-        <h1 style={styles.logo}>Snappit</h1>
+        <img
+          src="/logo.png"
+          alt="Logo"
+          style={{ height: 44, marginBottom: 0 }}
+        />
         <p style={styles.subtitle}>
           Sign up to see photos and videos from your friends.
         </p>
@@ -202,6 +224,21 @@ export default function SignupForm() {
             By signing up, you agree to our Terms of Service and Privacy Policy.
           </p>
 
+          {formError && (
+            <div
+              style={{
+                color: "#ed4956",
+                fontSize: 13,
+                textAlign: "center",
+                padding: "8px 12px",
+                background: "#fef0f0",
+                borderRadius: 8,
+              }}
+            >
+              {formError}
+            </div>
+          )}
+
           <button
             type="submit"
             style={{
@@ -210,10 +247,10 @@ export default function SignupForm() {
             }}
             disabled={!isValid || loading}
             onMouseEnter={(e) => {
-              if (isValid && !loading) e.target.style.background = "#7a3349";
+              if (isValid && !loading) e.target.style.background = "#8c1029";
             }}
             onMouseLeave={(e) => {
-              e.target.style.background = "#8b3d55";
+              e.target.style.background = "#ae1536";
             }}
           >
             {loading ? "Creating account..." : "Sign Up"}

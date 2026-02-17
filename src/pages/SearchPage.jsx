@@ -225,6 +225,7 @@ export default function SearchPage() {
                 <FollowButton
                   username={profile.username}
                   isFollowing={profile.isFollowing}
+                  initialStatus={profile.viewerFollowStatus}
                 />
               )}
             </div>

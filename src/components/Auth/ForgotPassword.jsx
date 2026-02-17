@@ -17,7 +17,7 @@ const styles = {
     background: "#fff",
     borderRadius: 16,
     padding: "40px 36px",
-    boxShadow: "0 4px 24px rgba(139, 61, 85, 0.08)",
+    boxShadow: "0 4px 24px rgba(174, 21, 54, 0.08)",
     display: "flex",
     flexDirection: "column",
     alignItems: "center",
@@ -26,7 +26,7 @@ const styles = {
   logo: {
     fontSize: 36,
     fontWeight: 800,
-    color: "#8b3d55",
+    color: "#ae1536",
     letterSpacing: -1,
     fontFamily: "'Segoe UI', system-ui, sans-serif",
   },
@@ -55,7 +55,7 @@ const styles = {
     padding: "12px",
     border: "none",
     borderRadius: 10,
-    background: "#8b3d55",
+    background: "#ae1536",
     color: "#fff",
     fontSize: 15,
     fontWeight: 600,
@@ -67,7 +67,7 @@ const styles = {
     cursor: "default",
   },
   link: {
-    color: "#8b3d55",
+    color: "#ae1536",
     fontWeight: 600,
     fontSize: 14,
     textDecoration: "none",
@@ -79,7 +79,7 @@ const styles = {
     textAlign: "center",
     fontSize: 14,
     color: "#666",
-    boxShadow: "0 2px 12px rgba(139, 61, 85, 0.05)",
+    boxShadow: "0 2px 12px rgba(174, 21, 54, 0.05)",
   },
   steps: {
     display: "flex",
@@ -90,7 +90,7 @@ const styles = {
     width: 10,
     height: 10,
     borderRadius: "50%",
-    background: done ? "#4caf50" : active ? "#8b3d55" : "#e0d5d0",
+    background: done ? "#4caf50" : active ? "#ae1536" : "#e0d5d0",
     transition: "background 0.3s, transform 0.3s",
     transform: active ? "scale(1.2)" : "scale(1)",
   }),
@@ -194,7 +194,7 @@ export default function ForgotPassword() {
   return (
     <div style={styles.container}>
       <div style={styles.card}>
-        <h1 style={styles.logo}>Snappit</h1>
+        <img src="/logo.png" alt="Logo" style={{ height: 44 }} />
         <div style={styles.steps}>
           <div style={styles.step(step === 1, step > 1)} />
           <div style={styles.step(step === 2, step > 2)} />
@@ -228,10 +228,10 @@ export default function ForgotPassword() {
                 }}
                 disabled={loading}
                 onMouseEnter={(e) => {
-                  if (!loading) e.target.style.background = "#7a3349";
+                  if (!loading) e.target.style.background = "#8c1029";
                 }}
                 onMouseLeave={(e) => {
-                  e.target.style.background = "#8b3d55";
+                  e.target.style.background = "#ae1536";
                 }}
               >
                 {loading ? "Sending..." : "Send OTP"}
@@ -254,7 +254,7 @@ export default function ForgotPassword() {
                 }
                 maxLength={6}
                 onFocus={(e) => {
-                  e.target.style.borderColor = "#8b3d55";
+                  e.target.style.borderColor = "#ae1536";
                 }}
                 onBlur={(e) => {
                   e.target.style.borderColor = "#e0d5d0";
@@ -268,10 +268,10 @@ export default function ForgotPassword() {
                 }}
                 disabled={loading}
                 onMouseEnter={(e) => {
-                  if (!loading) e.target.style.background = "#7a3349";
+                  if (!loading) e.target.style.background = "#8c1029";
                 }}
                 onMouseLeave={(e) => {
-                  e.target.style.background = "#8b3d55";
+                  e.target.style.background = "#ae1536";
                 }}
               >
                 {loading ? "Verifying..." : "Verify OTP"}
@@ -307,10 +307,10 @@ export default function ForgotPassword() {
                 }}
                 disabled={loading}
                 onMouseEnter={(e) => {
-                  if (!loading) e.target.style.background = "#7a3349";
+                  if (!loading) e.target.style.background = "#8c1029";
                 }}
                 onMouseLeave={(e) => {
-                  e.target.style.background = "#8b3d55";
+                  e.target.style.background = "#ae1536";
                 }}
               >
                 {loading ? "Resetting..." : "Reset Password"}

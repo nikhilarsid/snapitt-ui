@@ -20,7 +20,7 @@ const styles = {
     width: 24,
     height: 24,
     border: "2.5px solid #e0e0e0",
-    borderTopColor: "#8b3d55",
+    borderTopColor: "#ae1536",
     borderRadius: "50%",
     opacity: refreshing ? 1 : Math.min(pullDistance / THRESHOLD, 1),
     transform: `rotate(${refreshing ? 0 : pullDistance * 2}deg)`,

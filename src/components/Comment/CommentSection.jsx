@@ -74,7 +74,7 @@ const styles = {
   submitBtn: {
     background: "none",
     border: "none",
-    color: "#8b3d55",
+    color: "#ae1536",
     fontSize: 14,
     fontWeight: 600,
     cursor: "pointer",
@@ -118,7 +118,14 @@ function timeAgo(dateStr) {
 
 const MAX_REPLY_DEPTH = 3;
 
-function CommentItem({ comment, postId, onReply, onDelete, depth = 0 }) {
+function CommentItem({
+  comment,
+  postId,
+  onReply,
+  onDelete,
+  depth = 0,
+  injectedReplies = [],
+}) {
   const [showReplies, setShowReplies] = useState(false);
   const [replies, setReplies] = useState([]);
   const [loadingReplies, setLoadingReplies] = useState(false);
@@ -127,6 +134,18 @@ function CommentItem({ comment, postId, onReply, onDelete, depth = 0 }) {
   const [localReplyCount, setLocalReplyCount] = useState(
     comment.replyCount || 0,
   );
+
+  // When new injected replies arrive, auto-expand and merge them
+  useEffect(() => {
+    if (injectedReplies.length > 0) {
+      setShowReplies(true);
+      setReplies((prev) => {
+        const existingIds = new Set(prev.map((r) => r.id));
+        const newOnes = injectedReplies.filter((r) => !existingIds.has(r.id));
+        return [...newOnes, ...prev];
+      });
+    }
+  }, [injectedReplies]);
 
   const loadReplies = async (cursor = null) => {
     setLoadingReplies(true);
@@ -187,7 +206,7 @@ function CommentItem({ comment, postId, onReply, onDelete, depth = 0 }) {
               <button style={styles.replyBtn} onClick={toggleReplies}>
                 {showReplies
                   ? "Hide replies"
-                  : `View ${localReplyCount} ${localReplyCount === 1 ? "reply" : "replies"}`}
+                  : `View ${localReplyCount - 1} ${localReplyCount - 1 === 1 ? "reply" : "replies"}`}
               </button>
             )}
             {canReply && (
@@ -243,6 +262,7 @@ export default function CommentSection({ postId }) {
   const [text, setText] = useState("");
   const [replyTo, setReplyTo] = useState(null);
   const [submitting, setSubmitting] = useState(false);
+  const [injectedRepliesMap, setInjectedRepliesMap] = useState({});
 
   const loadComments = useCallback(
     async (loadCursor = null) => {
@@ -273,17 +293,26 @@ export default function CommentSection({ postId }) {
       if (replyTo) payload.parentCommentId = replyTo.id;
       const newComment = await commentsApi.createComment(postId, payload);
       if (replyTo) {
-        // Only update replyCount for top-level comments in our state
-        // For nested replies, the backend handles replyCount — user re-expands to see
-        if (!replyTo.parentCommentId) {
-          setComments((prev) =>
-            prev.map((c) =>
-              c.id === replyTo.id
-                ? { ...c, replyCount: (c.replyCount || 0) + 1 }
-                : c,
-            ),
-          );
-        }
+        // Find the top-level parent to inject the reply into
+        const topParentId = replyTo.parentCommentId || replyTo.id;
+        // Enrich reply with current user info
+        const enrichedReply = {
+          ...newComment,
+          authorUsername: newComment.authorUsername || user?.username,
+          authorAvatarUrl: newComment.authorAvatarUrl || user?.avatarUrl,
+        };
+        setInjectedRepliesMap((prev) => ({
+          ...prev,
+          [topParentId]: [...(prev[topParentId] || []), enrichedReply],
+        }));
+        // Update replyCount on the top-level comment
+        setComments((prev) =>
+          prev.map((c) =>
+            c.id === topParentId
+              ? { ...c, replyCount: (c.replyCount || 0) + 1 }
+              : c,
+          ),
+        );
       } else {
         setComments((prev) => [newComment, ...prev]);
       }
@@ -323,6 +352,7 @@ export default function CommentSection({ postId }) {
                 postId={postId}
                 onReply={handleReply}
                 onDelete={handleDelete}
+                injectedReplies={injectedRepliesMap[c.id] || []}
               />
             ))}
             {hasMore && (

@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from "react";
+import React, { useState, useCallback, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { followApi } from "../../api/follow";
 import useInfiniteScroll from "../../hooks/useInfiniteScroll";
@@ -66,8 +66,12 @@ export default function FollowersList({
     [username, type],
   );
 
-  const { items, loading, hasMore, lastElementRef, initialLoad } =
-    useInfiniteScroll(fetchFn, [username, type]);
+  const { items, loading, hasMore, lastElementRef, initialLoad, refresh } =
+    useInfiniteScroll(fetchFn, [], { enabled: false });
+
+  useEffect(() => {
+    if (isOpen) refresh();
+  }, [isOpen, username, type]);
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={title} maxWidth={400}>

@@ -24,7 +24,7 @@ const styles = {
   },
   uploadBtn: {
     padding: "8px 16px",
-    background: "#8b3d55",
+    background: "#ae1536",
     color: "#fff",
     border: "none",
     borderRadius: 8,
@@ -82,7 +82,7 @@ const styles = {
   },
   button: {
     padding: "10px 20px",
-    background: "#8b3d55",
+    background: "#ae1536",
     color: "#fff",
     border: "none",
     borderRadius: 8,
