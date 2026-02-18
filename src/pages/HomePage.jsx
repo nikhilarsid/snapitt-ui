@@ -1,12 +1,18 @@
-import React, { useCallback, useState, useEffect, useRef } from "react";
+import React, {
+  useCallback,
+  useState,
+  useEffect,
+  useRef,
+  useLayoutEffect,
+} from "react";
 import { feedApi } from "../api/feed";
-import useInfiniteScroll from "../hooks/useInfiniteScroll";
 import PostCard from "../components/Post/PostCard";
 import StoryBar from "../components/Story/StoryBar";
 import PullToRefresh from "../components/Common/PullToRefresh";
 import Loader from "../components/Common/Loader";
 import ErrorMessage from "../components/Common/ErrorMessage";
 import { useAuth } from "../context/AuthContext";
+import { useFeedCache } from "../context/FeedCacheContext";
 
 const styles = {
   container: {
@@ -33,15 +39,60 @@ const styles = {
 
 export default function HomePage() {
   const { user } = useAuth();
-  const [injectedPosts, setInjectedPosts] = useState([]);
+  const { getCache, updateCache } = useFeedCache();
+
+  const cache = getCache();
+  const hadCachedData = useRef(
+    cache.feedItems !== null && cache.feedItems.length > 0,
+  );
+
+  const [items, setItems] = useState(cache.feedItems || []);
+  const [cursor, setCursor] = useState(cache.feedCursor || null);
+  const [hasMore, setHasMore] = useState(cache.feedHasMore !== false);
+  const [loading, setLoading] = useState(false);
+  const [initialLoad, setInitialLoad] = useState(!hadCachedData.current);
+  const [error, setError] = useState(null);
+  const [injectedPosts, setInjectedPosts] = useState(cache.injectedPosts || []);
+
   const injectedTimers = useRef([]);
+  const observerRef = useRef(null);
+  const scrollRestored = useRef(false);
+
+  // Persist state to cache on every change
+  useEffect(() => {
+    updateCache({
+      feedItems: items,
+      feedCursor: cursor,
+      feedHasMore: hasMore,
+      injectedPosts,
+    });
+  }, [items, cursor, hasMore, injectedPosts, updateCache]);
+
+  // Save scroll position on unmount
+  useEffect(() => {
+    return () => {
+      updateCache({ feedScrollY: window.scrollY });
+    };
+  }, [updateCache]);
+
+  // Restore scroll position after cached data renders
+  useLayoutEffect(() => {
+    if (hadCachedData.current && !scrollRestored.current) {
+      scrollRestored.current = true;
+      const savedY = getCache().feedScrollY || 0;
+      if (savedY > 0) {
+        requestAnimationFrame(() => {
+          window.scrollTo(0, savedY);
+        });
+      }
+    }
+  }, [getCache]);
 
   // Listen for new post creation events and inject at top for 5 minutes
   useEffect(() => {
     const handler = (e) => {
       const newPost = e.detail;
       if (!newPost) return;
-      // Add author info from current user
       const enriched = {
         ...newPost,
         authorUsername: newPost.authorUsername || user?.username,
@@ -54,7 +105,6 @@ export default function HomePage() {
         _injectedAt: Date.now(),
       };
       setInjectedPosts((prev) => [enriched, ...prev]);
-      // Remove after 5 minutes
       const timer = setTimeout(
         () => {
           setInjectedPosts((prev) => prev.filter((p) => p.id !== enriched.id));
@@ -70,21 +120,77 @@ export default function HomePage() {
     };
   }, [user]);
 
-  const fetchFn = useCallback(async (cursor) => {
-    const res = await feedApi.getPostFeed(20, cursor);
-    return res;
+  // Load more feed data
+  const loadMore = useCallback(
+    async (reset = false) => {
+      if (loading) return;
+      setLoading(true);
+      setError(null);
+      try {
+        const cursorToUse = reset ? null : cursor;
+        const result = await feedApi.getPostFeed(20, cursorToUse);
+        const newItems = result?.data || [];
+        const nextCursor = result?.nextCursor || null;
+        setItems((prev) => (reset ? newItems : [...prev, ...newItems]));
+        setCursor(nextCursor);
+        setHasMore(!!nextCursor);
+      } catch (err) {
+        setError(err.message || "Failed to load");
+      } finally {
+        setLoading(false);
+        setInitialLoad(false);
+      }
+    },
+    [cursor, loading],
+  );
+
+  // Initial load only if no cached data
+  useEffect(() => {
+    if (!hadCachedData.current) {
+      loadMore(true);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const {
-    items,
-    setItems,
-    loading,
-    error,
-    hasMore,
-    lastElementRef,
-    initialLoad,
-    refresh,
-  } = useInfiniteScroll(fetchFn, []);
+  const refresh = useCallback(async () => {
+    setItems([]);
+    setCursor(null);
+    setHasMore(true);
+    setInitialLoad(true);
+    setError(null);
+    setLoading(true);
+    try {
+      const result = await feedApi.getPostFeed(20, null);
+      const newItems = result?.data || [];
+      const nextCursor = result?.nextCursor || null;
+      setItems(newItems);
+      setCursor(nextCursor);
+      setHasMore(!!nextCursor);
+    } catch (err) {
+      setError(err.message || "Failed to load");
+    } finally {
+      setLoading(false);
+      setInitialLoad(false);
+    }
+  }, []);
+
+  // Infinite scroll observer
+  const lastElementRef = useCallback(
+    (node) => {
+      if (loading) return;
+      if (observerRef.current) observerRef.current.disconnect();
+      observerRef.current = new IntersectionObserver(
+        (entries) => {
+          if (entries[0].isIntersecting && hasMore && !loading) {
+            loadMore();
+          }
+        },
+        { threshold: 0.1 },
+      );
+      if (node) observerRef.current.observe(node);
+    },
+    [loading, hasMore, loadMore],
+  );
 
   const handlePostSeen = async (feedPostId) => {
     try {

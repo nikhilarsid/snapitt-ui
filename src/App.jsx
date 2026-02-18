@@ -11,7 +11,6 @@ import ProfilePage from "./pages/ProfilePage";
 import NotificationsPage from "./pages/NotificationsPage";
 import SearchPage from "./pages/SearchPage";
 import PostDetailPage from "./pages/PostDetailPage";
-import StoryViewPage from "./pages/StoryViewPage";
 import Loader from "./components/Common/Loader";
 
 function ProtectedRoute({ children }) {
@@ -73,7 +72,6 @@ export default function App() {
         <Route path="/notifications" element={<NotificationsPage />} />
         <Route path="/search" element={<SearchPage />} />
         <Route path="/post/:postId" element={<PostDetailPage />} />
-        <Route path="/stories/:username" element={<StoryViewPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

@@ -1,5 +1,4 @@
 import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import Avatar from "../Common/Avatar";
 import Icon from "../Common/Icon";
@@ -7,6 +6,7 @@ import FollowButton from "../Follow/FollowButton";
 import FollowersList from "../Follow/FollowersList";
 import EditProfile from "./EditProfile";
 import CreateStory from "../Story/CreateStory";
+import StoryViewer from "../Story/StoryViewer";
 
 const styles = {
   container: {
@@ -168,11 +168,11 @@ export default function ProfileHeader({
   onProfileUpdate,
 }) {
   const { user } = useAuth();
-  const navigate = useNavigate();
   const [showFollowers, setShowFollowers] = useState(false);
   const [showFollowing, setShowFollowing] = useState(false);
   const [showEdit, setShowEdit] = useState(false);
   const [showCreateStory, setShowCreateStory] = useState(false);
+  const [showStoryViewer, setShowStoryViewer] = useState(false);
   const [bioExpanded, setBioExpanded] = useState(false);
   const [width, setWidth] = useState(window.innerWidth);
 
@@ -231,7 +231,7 @@ export default function ProfileHeader({
       isOwnStory={isOwnProfile}
       onClick={() => {
         if (profile.hasStory) {
-          navigate(`/stories/${profile.username}`);
+          setShowStoryViewer(true);
         } else if (isOwnProfile) {
           setShowCreateStory(true);
         }
@@ -390,6 +390,13 @@ export default function ProfileHeader({
 
       {showCreateStory && (
         <CreateStory onClose={() => setShowCreateStory(false)} />
+      )}
+
+      {showStoryViewer && (
+        <StoryViewer
+          username={profile.username}
+          onClose={() => setShowStoryViewer(false)}
+        />
       )}
     </>
   );

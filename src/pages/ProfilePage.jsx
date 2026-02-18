@@ -1,9 +1,15 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, {
+  useState,
+  useEffect,
+  useCallback,
+  useRef,
+  useLayoutEffect,
+} from "react";
 import { useParams, Link } from "react-router-dom";
 import { profileApi } from "../api/profile";
 import { postsApi } from "../api/posts";
 import { useAuth } from "../context/AuthContext";
-import useInfiniteScroll from "../hooks/useInfiniteScroll";
+import { useFeedCache } from "../context/FeedCacheContext";
 import ProfileHeader from "../components/Profile/ProfileHeader";
 import CommentSection from "../components/Comment/CommentSection";
 import Avatar from "../components/Common/Avatar";
@@ -118,6 +124,7 @@ const styles = {
 export default function ProfilePage() {
   const { username } = useParams();
   const { user } = useAuth();
+  const { getProfileCache, setProfileCache } = useFeedCache();
   const [profile, setProfile] = useState(null);
   const [profileLoading, setProfileLoading] = useState(true);
   const [profileError, setProfileError] = useState(null);
@@ -128,9 +135,79 @@ export default function ProfilePage() {
 
   const isOwnProfile = user?.username === username;
 
+  // Profile-level cached data
+  const cached = getProfileCache(username);
+  const hadCachedData = useRef(
+    cached && cached.items && cached.items.length > 0,
+  );
+
+  const [items, setItems] = useState(cached?.items || []);
+  const [cursor, setCursor] = useState(cached?.cursor || null);
+  const [hasMore, setHasMore] = useState(cached?.hasMore !== false);
+  const [postsLoading, setPostsLoading] = useState(false);
+  const [initialLoad, setInitialLoad] = useState(!hadCachedData.current);
+
+  const observerRef = useRef(null);
+  const scrollRestored = useRef(false);
+
+  // Restore profile from cache OR reset state on username change
   useEffect(() => {
-    loadProfile();
+    const c = getProfileCache(username);
+    const hasCached = c && c.items && c.items.length > 0;
+    hadCachedData.current = hasCached;
+    scrollRestored.current = false;
+
+    if (hasCached) {
+      setItems(c.items);
+      setCursor(c.cursor || null);
+      setHasMore(c.hasMore !== false);
+      setInitialLoad(false);
+      if (c.profile) {
+        setProfile(c.profile);
+        setProfileLoading(false);
+      } else {
+        loadProfile();
+      }
+    } else {
+      setItems([]);
+      setCursor(null);
+      setHasMore(true);
+      setInitialLoad(true);
+      loadProfile();
+    }
+    setSelectedPost(null);
+    setAccessDenied(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [username]);
+
+  // Persist post state to cache
+  useEffect(() => {
+    setProfileCache(username, { items, cursor, hasMore });
+  }, [items, cursor, hasMore, username, setProfileCache]);
+
+  // Persist profile to cache
+  useEffect(() => {
+    if (profile) setProfileCache(username, { profile });
+  }, [profile, username, setProfileCache]);
+
+  // Save scroll position on unmount
+  useEffect(() => {
+    return () => {
+      setProfileCache(username, { scrollY: window.scrollY });
+    };
+  }, [username, setProfileCache]);
+
+  // Restore scroll position
+  useLayoutEffect(() => {
+    if (hadCachedData.current && !scrollRestored.current) {
+      scrollRestored.current = true;
+      const c = getProfileCache(username);
+      const savedY = c?.scrollY || 0;
+      if (savedY > 0) {
+        requestAnimationFrame(() => window.scrollTo(0, savedY));
+      }
+    }
+  }, [username, getProfileCache]);
 
   const loadProfile = async () => {
     setProfileLoading(true);
@@ -148,32 +225,87 @@ export default function ProfilePage() {
     }
   };
 
-  const fetchPosts = useCallback(
-    async (cursor) => {
+  // Load posts
+  const loadMorePosts = useCallback(
+    async (reset = false) => {
+      if (postsLoading) return;
+      setPostsLoading(true);
       try {
+        const cursorToUse = reset ? null : cursor;
+        let result;
         if (isOwnProfile) {
-          return await postsApi.getMyPosts(20, cursor);
+          result = await postsApi.getMyPosts(20, cursorToUse);
+        } else {
+          result = await postsApi.getUserPosts(username, 20, cursorToUse);
         }
-        return await postsApi.getUserPosts(username, 20, cursor);
+        const newItems = result?.data || [];
+        const nextCursor = result?.nextCursor || null;
+        setItems((prev) => (reset ? newItems : [...prev, ...newItems]));
+        setCursor(nextCursor);
+        setHasMore(!!nextCursor);
       } catch (err) {
         if (err.status === 403) {
           setAccessDenied(true);
-          return { data: [], nextCursor: null };
         }
-        throw err;
+      } finally {
+        setPostsLoading(false);
+        setInitialLoad(false);
       }
     },
-    [username, isOwnProfile],
+    [cursor, postsLoading, username, isOwnProfile],
   );
 
-  const {
-    items,
-    setItems,
-    loading: postsLoading,
-    hasMore,
-    lastElementRef,
-    initialLoad,
-  } = useInfiniteScroll(fetchPosts, [username]);
+  // Initial post load only if no cached data
+  useEffect(() => {
+    if (!hadCachedData.current) {
+      loadMorePosts(true);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [username]);
+
+  // Infinite scroll observer
+  const lastElementRef = useCallback(
+    (node) => {
+      if (postsLoading) return;
+      if (observerRef.current) observerRef.current.disconnect();
+      observerRef.current = new IntersectionObserver(
+        (entries) => {
+          if (entries[0].isIntersecting && hasMore && !postsLoading) {
+            loadMorePosts();
+          }
+        },
+        { threshold: 0.1 },
+      );
+      if (node) observerRef.current.observe(node);
+    },
+    [postsLoading, hasMore, loadMorePosts],
+  );
+
+  const refresh = useCallback(async () => {
+    setItems([]);
+    setCursor(null);
+    setHasMore(true);
+    setInitialLoad(true);
+    setPostsLoading(true);
+    try {
+      let result;
+      if (isOwnProfile) {
+        result = await postsApi.getMyPosts(20, null);
+      } else {
+        result = await postsApi.getUserPosts(username, 20, null);
+      }
+      const newItems = result?.data || [];
+      const nextCursor = result?.nextCursor || null;
+      setItems(newItems);
+      setCursor(nextCursor);
+      setHasMore(!!nextCursor);
+    } catch (err) {
+      if (err.status === 403) setAccessDenied(true);
+    } finally {
+      setPostsLoading(false);
+      setInitialLoad(false);
+    }
+  }, [username, isOwnProfile]);
 
   const handleDelete = (postId) => {
     setItems((prev) => prev.filter((p) => p.id !== postId));

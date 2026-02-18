@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { useNotifications } from "../../context/NotificationContext";
+import { useFeedCache } from "../../context/FeedCacheContext";
 import Icon from "../Common/Icon";
 import Avatar from "../Common/Avatar";
 import CreatePost from "../Post/CreatePost";
@@ -125,6 +126,7 @@ const styles = {
 
 export default function Sidebar() {
   const { user, logout } = useAuth();
+  const { clearFeedCache, clearProfileCache } = useFeedCache();
   const navigate = useNavigate();
   const [hoveredItem, setHoveredItem] = useState(null);
   const [showCreateMenu, setShowCreateMenu] = useState(false);
@@ -321,6 +323,8 @@ export default function Sidebar() {
         onCancel={() => setShowLogoutConfirm(false)}
         onConfirm={async () => {
           setShowLogoutConfirm(false);
+          clearFeedCache();
+          clearProfileCache();
           await logout();
           navigate("/login");
         }}

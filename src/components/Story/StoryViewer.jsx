@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { storiesApi } from "../../api/stories";
-import { feedApi } from "../../api/feed";
 import { useAuth } from "../../context/AuthContext";
 import Avatar from "../Common/Avatar";
 import Icon from "../Common/Icon";
@@ -85,7 +84,7 @@ const styles = {
     right: 0,
     zIndex: 11,
   },
-  progressSegment: (active, done) => ({
+  progressSegment: () => ({
     flex: 1,
     height: 3,
     borderRadius: 2,
@@ -119,10 +118,26 @@ const styles = {
   },
 };
 
-export default function StoryViewer() {
-  const { username } = useParams();
+/**
+ * StoryViewer — works both as a modal (when username + onClose props are given)
+ * and as a routed page (when mounted via /stories/:username route).
+ */
+export default function StoryViewer({
+  username: usernameProp,
+  onClose: onCloseProp,
+}) {
+  const params = useParams();
   const navigate = useNavigate();
   const { user } = useAuth();
+
+  // Prefer props (modal mode), fall back to route params
+  const username = usernameProp || params.username;
+  const isModal = !!onCloseProp;
+  const close = useCallback(() => {
+    if (isModal) onCloseProp();
+    else navigate(-1);
+  }, [isModal, onCloseProp, navigate]);
+
   const [stories, setStories] = useState([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -131,17 +146,15 @@ export default function StoryViewer() {
 
   useEffect(() => {
     loadStories();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [username]);
 
   const loadStories = async () => {
     setLoading(true);
+    setCurrentIndex(0);
     try {
       const res = await storiesApi.getUserStories(username, 50);
       setStories(res?.data || []);
-      // Mark this creator's stories as seen in the feed
-      try {
-        await feedApi.markStorySeenByCreator(username);
-      } catch {}
     } catch {
     } finally {
       setLoading(false);
@@ -152,9 +165,9 @@ export default function StoryViewer() {
     if (currentIndex < stories.length - 1) {
       setCurrentIndex((i) => i + 1);
     } else {
-      navigate(-1);
+      close();
     }
-  }, [currentIndex, stories.length, navigate]);
+  }, [currentIndex, stories.length, close]);
 
   const goPrev = useCallback(() => {
     if (currentIndex > 0) setCurrentIndex((i) => i - 1);
@@ -167,7 +180,7 @@ export default function StoryViewer() {
       await storiesApi.deleteStory(stories[currentIndex].id);
       const updated = stories.filter((_, i) => i !== currentIndex);
       setStories(updated);
-      if (updated.length === 0) navigate(-1);
+      if (updated.length === 0) close();
       else if (currentIndex >= updated.length)
         setCurrentIndex(updated.length - 1);
     } catch {
@@ -185,11 +198,20 @@ export default function StoryViewer() {
     const handleKey = (e) => {
       if (e.key === "ArrowRight") goNext();
       if (e.key === "ArrowLeft") goPrev();
-      if (e.key === "Escape") navigate(-1);
+      if (e.key === "Escape") close();
     };
     window.addEventListener("keydown", handleKey);
     return () => window.removeEventListener("keydown", handleKey);
-  }, [goNext, goPrev, navigate]);
+  }, [goNext, goPrev, close]);
+
+  // Prevent body scroll when modal is open
+  useEffect(() => {
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, []);
 
   const current = stories[currentIndex];
 
@@ -220,7 +242,7 @@ export default function StoryViewer() {
                   Add Story
                 </button>
                 <div style={{ marginTop: 16 }}>
-                  <button style={styles.closeBtn} onClick={() => navigate(-1)}>
+                  <button style={styles.closeBtn} onClick={close}>
                     <Icon name="x" size={28} />
                   </button>
                 </div>
@@ -229,7 +251,7 @@ export default function StoryViewer() {
               <CreateStory
                 onClose={() => {
                   setShowCreateStory(false);
-                  navigate(-1);
+                  close();
                 }}
               />
             )}
@@ -237,7 +259,7 @@ export default function StoryViewer() {
         ) : (
           <div>
             <p style={styles.empty}>No stories available</p>
-            <button style={styles.closeBtn} onClick={() => navigate(-1)}>
+            <button style={styles.closeBtn} onClick={close}>
               <Icon name="x" size={28} />
             </button>
           </div>
@@ -271,7 +293,11 @@ export default function StoryViewer() {
           </div>
 
           <div style={styles.header}>
-            <Avatar src="" alt={current?.authorUsername} size={32} />
+            <Avatar
+              src={current?.authorAvatarUrl || ""}
+              alt={current?.authorUsername}
+              size={32}
+            />
             <span style={styles.username}>{current?.authorUsername}</span>
             <span style={styles.time}>{timeAgoShort(current?.createdAt)}</span>
             {current?.canDelete && (
@@ -283,7 +309,7 @@ export default function StoryViewer() {
                 <Icon name="trash" size={20} />
               </button>
             )}
-            <button style={styles.closeBtn} onClick={() => navigate(-1)}>
+            <button style={styles.closeBtn} onClick={close}>
               <Icon name="x" size={24} />
             </button>
           </div>

@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
+import { useFeedCache } from "../../context/FeedCacheContext";
 import Icon from "../Common/Icon";
 import ConfirmLogoutModal from "../Common/ConfirmLogoutModal";
 
@@ -45,6 +46,7 @@ const styles = {
 
 export default function MobileHeader() {
   const { logout } = useAuth();
+  const { clearFeedCache, clearProfileCache } = useFeedCache();
   const navigate = useNavigate();
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
 
@@ -67,6 +69,8 @@ export default function MobileHeader() {
         onCancel={() => setShowLogoutConfirm(false)}
         onConfirm={async () => {
           setShowLogoutConfirm(false);
+          clearFeedCache();
+          clearProfileCache();
           await logout();
           navigate("/login");
         }}

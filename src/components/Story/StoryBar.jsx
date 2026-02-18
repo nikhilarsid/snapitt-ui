@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
 import { feedApi } from "../../api/feed";
 import { storiesApi } from "../../api/stories";
 import { useAuth } from "../../context/AuthContext";
+import { useFeedCache } from "../../context/FeedCacheContext";
 import Avatar from "../Common/Avatar";
 import CreateStory from "./CreateStory";
+import StoryViewer from "./StoryViewer";
 
 const styles = {
   container: {
@@ -61,17 +62,25 @@ const styles = {
 
 export default function StoryBar() {
   const { user } = useAuth();
-  const navigate = useNavigate();
-  const [stories, setStories] = useState([]);
-  const [hasOwnStory, setHasOwnStory] = useState(false);
+  const { getCache, updateCache } = useFeedCache();
+  const cache = getCache();
+
+  // null = still loading (don't show + icon yet), false/true = resolved
+  const [stories, setStories] = useState(cache.stories || []);
+  const [hasOwnStory, setHasOwnStory] = useState(cache.hasOwnStory);
   const [showCreateStory, setShowCreateStory] = useState(false);
+  const [viewingStoryUser, setViewingStoryUser] = useState(null);
 
   useEffect(() => {
-    loadStories();
+    // Only fetch if not already cached
+    if (cache.stories === null) {
+      loadStories();
+    }
 
     const handler = () => loadStories();
     window.addEventListener("snappit:story-created", handler);
     return () => window.removeEventListener("snappit:story-created", handler);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const loadStories = async () => {
@@ -80,7 +89,6 @@ export default function StoryBar() {
       const storyList = res?.data || [];
       setStories(storyList);
 
-      // Check story_feed first, then fallback to direct API check
       let ownInFeed = storyList.some(
         (s) => s.creatorUsername === user?.username,
       );
@@ -92,16 +100,34 @@ export default function StoryBar() {
         } catch {}
       }
       setHasOwnStory(ownInFeed);
+
+      // Persist to cache
+      updateCache({ stories: storyList, hasOwnStory: ownInFeed });
     } catch {}
   };
 
   const handleOwnStoryClick = () => {
     if (hasOwnStory) {
-      navigate(`/stories/${user?.username}`);
+      setViewingStoryUser(user?.username);
     } else {
       setShowCreateStory(true);
     }
   };
+
+  const handleStoryClose = () => {
+    setViewingStoryUser(null);
+    // Mark stories seen locally
+    if (viewingStoryUser) {
+      setStories((prev) =>
+        prev.map((s) =>
+          s.creatorUsername === viewingStoryUser ? { ...s, seen: true } : s,
+        ),
+      );
+    }
+  };
+
+  // While hasOwnStory is null (loading), don't show the + icon
+  const showAddIcon = hasOwnStory === false;
 
   return (
     <>
@@ -112,11 +138,11 @@ export default function StoryBar() {
               src={user?.avatarUrl}
               alt={user?.username}
               size={56}
-              hasStory={hasOwnStory}
+              hasStory={hasOwnStory === true}
               storySeen={true}
               isOwnStory={true}
             />
-            {!hasOwnStory && <div style={styles.addIcon}>+</div>}
+            {showAddIcon && <div style={styles.addIcon}>+</div>}
           </div>
           <span style={styles.label}>Your story</span>
         </div>
@@ -131,7 +157,7 @@ export default function StoryBar() {
                 try {
                   await feedApi.markStorySeen(s.feedStoryId);
                 } catch {}
-                navigate(`/stories/${s.creatorUsername}`);
+                setViewingStoryUser(s.creatorUsername);
               }}
             >
               <Avatar
@@ -154,6 +180,10 @@ export default function StoryBar() {
             loadStories();
           }}
         />
+      )}
+
+      {viewingStoryUser && (
+        <StoryViewer username={viewingStoryUser} onClose={handleStoryClose} />
       )}
     </>
   );
